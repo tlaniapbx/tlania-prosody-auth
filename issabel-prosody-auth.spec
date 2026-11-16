@@ -1,9 +1,9 @@
 %define modname prosody-auth
 
-Summary: This package is used for issabel-prosody-auth
+Summary: Issabel authentication and shared roster for the Prosody XMPP server
 Name: issabel-prosody-auth
 Version: 1.0
-Release: 3
+Release: 4
 License: GPL
 Source0: issabel-%{modname}-%{version}.tar.gz
 Group: System/Administration
@@ -12,98 +12,98 @@ Packager: info@issabel.org
 BuildArch: noarch
 
 AutoReqProv: no
-BuildRoot: %{_tmppath}/%{name}-%{version}-root
 
-Requires: lua
-Requires: prosody
-Requires: nmap-ncat
-Requires: perl-Unix-Syslog
-Requires: perl-Switch
-Requires: perl-Text-Iconv
-Requires: perl-DBD-SQLite
+Requires: prosody >= 13.0
+# mod_auth_issabel reads acl.db through lua-dbi (SQLite3 driver).
+Requires: lua-dbi
+# prosodygroup privileged helper (PDO SQLite, proc_open).
+Requires: php-cli
+Requires: php-pdo
+Requires(post): prosody
+Requires(post): php-cli
+Requires(post): php-pdo
+Requires(post): openssl
+Requires(post): systemd
+Requires(postun): systemd
 
-%description 
-Package issabel-prosody-auth
+%description
+Authenticates Prosody (XMPP) users of the "issabel" virtual host against the
+Issabel web users (acl.db) and publishes them as a shared roster group.
 
 %prep
-#%setup -q 
-#-n %{name}-%{version}
 %setup -c -q
 
 %build
 
 %install
-rm -Rf %{buildroot}
-#mkdir -p %{buildroot}/usr/lib/debug
-mkdir -p %{buildroot}/usr/share/issabel/privileged
-mkdir -p %{buildroot}/usr/lib64/prosody/modules/mod_auth_external
-mkdir -p %{buildroot}/etc/prosody/conf.d
-
-#Files installation
-[ -d "`dirname %{buildroot}/mod_auth_external.lua`" ] || %{__mkdir_p} "`dirname %{buildroot}/mod_auth_external.lua`"
-%{__install} -m 0644 "issabel-%{modname}-%{version}/setup/usr/lib64/prosody/modules/mod_auth_external/mod_auth_external.lua" "%{buildroot}/usr/lib64/prosody/modules/mod_auth_external/mod_auth_external.lua"
-[ -d "`dirname %{buildroot}/issabelprosody.pl`" ] || %{__mkdir_p} "`dirname %{buildroot}/issabelprosody.pl`"
-%{__install} -m 0755 "issabel-%{modname}-%{version}/setup/usr/lib64/prosody/modules/mod_auth_external/issabelprosody.pl" "%{buildroot}/usr/lib64/prosody/modules/mod_auth_external/issabelprosody.pl"
-
-%{__install} -m 0755 "issabel-%{modname}-%{version}/setup/usr/share/issabel/privileged/prosodygroup" "%{buildroot}/usr/share/issabel/privileged/prosodygroup"
-
-[ -d "`dirname %{buildroot}/auth.cfg.lua`" ] || %{__mkdir_p} "`dirname %{buildroot}/auth.cfg.lua`"
-%{__install} -m 0644 "issabel-%{modname}-%{version}/setup/etc/prosody/conf.d/auth.cfg.lua" "%{buildroot}/etc/prosody/conf.d/auth.cfg.lua"
-[ -d "`dirname %{buildroot}/groups.cfg.lua`" ] || %{__mkdir_p} "`dirname %{buildroot}/groups.cfg.lua`"
-%{__install} -m 0644 "issabel-%{modname}-%{version}/setup/etc/prosody/conf.d/groups.cfg.lua" "%{buildroot}/etc/prosody/conf.d/groups.cfg.lua"
-[ -d "`dirname %{buildroot}/issabel.cfg.lua`" ] || %{__mkdir_p} "`dirname %{buildroot}/issabel.cfg.lua`"
-%{__install} -m 0644 "issabel-%{modname}-%{version}/setup/etc/prosody/conf.d/issabel.cfg.lua" "%{buildroot}/etc/prosody/conf.d/issabel.cfg.lua"
-[ -d "`dirname %{buildroot}/websocket.cfg.lua`" ] || %{__mkdir_p} "`dirname %{buildroot}/websocket.cfg.lua`"
-%{__install} -m 0644 "issabel-%{modname}-%{version}/setup/etc/prosody/conf.d/websocket.cfg.lua" "%{buildroot}/etc/prosody/conf.d/websocket.cfg.lua"
-[ -d "`dirname %{buildroot}/sharedgroups.txt`" ] || %{__mkdir_p} "`dirname %{buildroot}/sharedgroups.txt`"
-%{__install} -m 0644 "issabel-%{modname}-%{version}/setup/etc/prosody/sharedgroups.txt" "%{buildroot}/etc/prosody/sharedgroups.txt"
-[ -d "`dirname %{buildroot}/updategroup.sh`" ] || %{__mkdir_p} "`dirname %{buildroot}/updategroup.sh`"
-%{__install} -m 0755 "issabel-%{modname}-%{version}/setup/etc/prosody/updategroup.sh" "%{buildroot}/etc/prosody/updategroup.sh"
-[ -d "`dirname %{buildroot}/runprosodycmd`" ] || %{__mkdir_p} "`dirname %{buildroot}/runprosodycmd`"
-%{__install} -m 0755 "issabel-%{modname}-%{version}/setup/etc/prosody/runprosodycmd" "%{buildroot}/etc/prosody/runprosodycmd"
-
-%pre
-# No group Creation
-# No User Creation
-
+rm -rf %{buildroot}
+cd issabel-%{modname}-%{version}
+install -D -m 0644 setup/usr/share/issabel/prosody/modules/mod_auth_issabel.lua \
+    %{buildroot}%{_datadir}/issabel/prosody/modules/mod_auth_issabel.lua
+install -D -m 0755 setup/usr/share/issabel/privileged/prosodygroup \
+    %{buildroot}%{_datadir}/issabel/privileged/prosodygroup
+install -D -m 0644 setup/etc/prosody/conf.d/issabel.cfg.lua \
+    %{buildroot}%{_sysconfdir}/prosody/conf.d/issabel.cfg.lua
+install -D -m 0644 setup/etc/prosody/conf.d/websocket.cfg.lua \
+    %{buildroot}%{_sysconfdir}/prosody/conf.d/websocket.cfg.lua
+touch %{buildroot}%{_sysconfdir}/prosody/sharedgroups.txt
 
 %post
-
-if [ -f /etc/prosody/prosody.cfg.lua ]; then
-    sed -i 's/^authentication = /-- authentication = /g' /etc/prosody/prosody.cfg.lua
-    sed -i 's/--"groups"/"groups"/g' /etc/prosody/prosody.cfg.lua
-    sed -i 's/--"admin_telnet"/"admin_telnet"/g' /etc/prosody/prosody.cfg.lua
-    sed -i 's/--"websocket"/"websocket"/' /etc/prosody/prosody.cfg.lua
-    /etc/prosody/updategroup.sh
+# Prosody's distro config normally includes conf.d already; add the include
+# only when it is missing (idempotent, no other edit of prosody.cfg.lua).
+cfg=%{_sysconfdir}/prosody/prosody.cfg.lua
+if [ -f "$cfg" ] && ! grep -Eq '^[[:space:]]*Include[[:space:]]*\(?[[:space:]]*["'"'"'](%{_sysconfdir}/prosody/)?conf\.d/\*\.cfg\.lua' "$cfg"; then
+    printf '\n-- Added by issabel-prosody-auth\nInclude "conf.d/*.cfg.lua"\n' >> "$cfg"
 fi
 
-if [ ! -f /etc/pki/prosody/issabel.crt ]; then
-    cd /etc/pki/prosody
-    make issabel.cnf
-    make issabel.key
-    make issabel.crt
-    chgrp prosody /etc/pki/prosody/issabel*
-    chmod g+r /etc/pki/prosody/issabel*
+# Self-signed certificate for the "issabel" host; never overwrite one.
+crt=%{_sysconfdir}/pki/prosody/issabel.crt
+key=%{_sysconfdir}/pki/prosody/issabel.key
+if [ ! -e "$crt" ] && [ ! -e "$key" ]; then
+    mkdir -p %{_sysconfdir}/pki/prosody
+    if ( umask 077 && openssl req -x509 -newkey rsa:3072 -nodes -days 3650 \
+            -subj "/CN=issabel" -addext "subjectAltName=DNS:issabel" \
+            -keyout "$key" -out "$crt" ) >/dev/null 2>&1; then
+        chgrp prosody "$crt" "$key"
+        chmod 0640 "$key"
+        chmod 0644 "$crt"
+    else
+        rm -f "$crt" "$key"
+        echo "issabel-prosody-auth: could not create $crt" >&2
+    fi
 fi
 
-%preun
+# Shared roster from the Issabel users (keeps an existing file if acl.db
+# cannot be read), then restart Prosody to load plugin_paths and the host.
+%{_datadir}/issabel/privileged/prosodygroup || :
+if [ ! -e %{_sysconfdir}/prosody/sharedgroups.txt ]; then
+    printf '[Issabel]\n' > %{_sysconfdir}/prosody/sharedgroups.txt
+    chgrp prosody %{_sysconfdir}/prosody/sharedgroups.txt
+    chmod 0640 %{_sysconfdir}/prosody/sharedgroups.txt
+fi
+systemctl try-restart prosody.service >/dev/null 2>&1 || :
 
 %postun
+systemctl try-restart prosody.service >/dev/null 2>&1 || :
 
-%clean
-rm -Rf %{buildroot}
-
-#Regular file and dir list
 %files
-%attr(0644 root, root) "/usr/lib64/prosody/modules/mod_auth_external/mod_auth_external.lua"
-%attr(0755 root, root) "/usr/lib64/prosody/modules/mod_auth_external/issabelprosody.pl"
-%attr(0644 root, root) "/etc/prosody/conf.d/auth.cfg.lua"
-%attr(0644 root, root) "/etc/prosody/conf.d/groups.cfg.lua"
-%attr(0644 root, root) "/etc/prosody/conf.d/issabel.cfg.lua"
-%attr(0644 root, root) "/etc/prosody/conf.d/websocket.cfg.lua"
-%attr(0644 root, root) "/etc/prosody/sharedgroups.txt"
-%attr(0755 root, root) "/etc/prosody/updategroup.sh"
-%attr(0755 root, root) "/etc/prosody/runprosodycmd"
-%attr(0755 root, root) "/usr/share/issabel/privileged/prosodygroup"
+%defattr(-, root, root, -)
+%dir %{_datadir}/issabel/prosody
+%dir %{_datadir}/issabel/prosody/modules
+%{_datadir}/issabel/prosody/modules/mod_auth_issabel.lua
+%{_datadir}/issabel/privileged/prosodygroup
+%config(noreplace) %{_sysconfdir}/prosody/conf.d/issabel.cfg.lua
+%config(noreplace) %{_sysconfdir}/prosody/conf.d/websocket.cfg.lua
+%ghost %attr(0640, root, prosody) %{_sysconfdir}/prosody/sharedgroups.txt
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.0-4
+- Port to AlmaLinux 10 with Prosody 13 and Lua 5.4: new mod_auth_issabel
+  (lua-dbi, read-only acl.db, prepared statements, MD5 of the password
+  compared in constant time, no pass-the-hash) replaces mod_auth_external
+  and the Perl helper; configuration only for the "issabel" host with
+  plugin_paths in /usr/share (noarch); prosodygroup rewrites the shared
+  roster atomically and reloads it with prosodyctl shell (no
+  mod_admin_telnet, no nc); self-signed certificate with openssl, never
+  overwritten; no sed edits of prosody.cfg.lua beyond an idempotent
+  conf.d include; drops perl, nmap-ncat and lua requirements.

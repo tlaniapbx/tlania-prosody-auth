@@ -1,0 +1,106 @@
+<?php
+/*
+ * Tests for the prosodygroup privileged helper (no root, no Prosody needed).
+ * Usage: php tests/prosodygroup_test.php   (exits 1 on any FAIL)
+ */
+
+define('PROSODYGROUP_NO_MAIN', TRUE);
+$done = FALSE;
+register_shutdown_function(function () {
+    if (!$GLOBALS['done']) {
+        echo "FAIL: the helper exited while being loaded (no PROSODYGROUP_NO_MAIN guard)\n";
+        exit(1);
+    }
+});
+$helper = __DIR__.'/../setup/usr/share/issabel/privileged/prosodygroup';
+ob_start();                 // swallow the shebang line of the included script
+require $helper;
+ob_end_clean();
+
+$fails = 0;
+function check($desc, $cond)
+{
+    global $fails;
+    echo ($cond ? 'PASS: ' : 'FAIL: ').$desc."\n";
+    if (!$cond) $fails++;
+}
+
+$scratch = sys_get_temp_dir().'/prosodygroup_test.'.getmypid();
+mkdir($scratch, 0700);
+
+// --- user name allowlist (same as mod_auth_issabel) ---
+foreach (array('admin', 'john.doe', 'user_1', 'a-b', str_repeat('a', 64)) as $ok) {
+    check("valid user name '$ok'", prosody_valid_user($ok));
+}
+foreach (array('', 'bad name', "evil\n[Group]", '-x', '../x', 'a@b', "a'b", str_repeat('a', 65), "admin\n") as $bad) {
+    check('invalid user name '.json_encode($bad), !prosody_valid_user($bad));
+}
+
+// --- reading acl.db ---
+$dbPath = "$scratch/acl.db";
+$db = new PDO('sqlite:'.$dbPath);
+$db->exec('CREATE TABLE acl_user (id INTEGER PRIMARY KEY, name TEXT, md5_password TEXT)');
+$ins = $db->prepare('INSERT INTO acl_user (name, md5_password) VALUES (?, ?)');
+foreach (array('admin', "evil\n[Other]", 'john.doe', 'bad name', 'admin') as $n) $ins->execute(array($n, 'x'));
+$db = NULL;
+$before = md5_file($dbPath);
+check('read_users returns valid, unique names in id order',
+    prosody_read_users($dbPath) === array('admin', 'john.doe'));
+check('read_users does not modify acl.db', md5_file($dbPath) === $before);
+check('read_users: missing database means no users', prosody_read_users("$scratch/missing.db") === array());
+file_put_contents("$scratch/broken.db", 'not a database');
+check('read_users: unreadable database is an error (NULL)', @prosody_read_users("$scratch/broken.db") === NULL);
+
+// --- groups file ---
+check('build_groups writes the [Issabel] group with user@issabel lines',
+    prosody_build_groups(array('admin', 'john.doe')) === "[Issabel]\nadmin@issabel\njohn.doe@issabel\n");
+check('build_groups never writes an invalid name',
+    prosody_build_groups(array("x\n[Other]")) === "[Issabel]\n");
+
+$target = "$scratch/sharedgroups.txt";
+file_put_contents($target, "old\n");
+check('write_atomic replaces the file', prosody_write_atomic($target, "[Issabel]\n") === TRUE
+    && file_get_contents($target) === "[Issabel]\n");
+check('write_atomic sets mode 0640', (fileperms($target) & 0777) === 0640);
+check('write_atomic leaves no temporary file', count(glob("$scratch/.sharedgroups.*")) === 0);
+check('write_atomic refuses a missing directory (no system temp fallback)',
+    @prosody_write_atomic("$scratch/nodir/sharedgroups.txt", 'x') === FALSE);
+
+// --- reload through prosodyctl shell (argv arrays, no shell) ---
+function fake_runner(array $codes)
+{
+    $GLOBALS['calls'] = array();
+    return function (array $argv) use (&$codes) {
+        $GLOBALS['calls'][] = $argv;
+        return array_shift($codes);
+    };
+}
+$run = fake_runner(array(3));
+check('reload: prosody not running -> nothing else is run', prosody_reload_groups($run) === TRUE
+    && $GLOBALS['calls'] === array(array('/usr/bin/systemctl', '--quiet', 'is-active', 'prosody.service')));
+$run = fake_runner(array(0, 0));
+check('reload: prosodyctl shell module reload groups issabel', prosody_reload_groups($run) === TRUE
+    && $GLOBALS['calls'][1] === array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', 'issabel')
+    && count($GLOBALS['calls']) === 2);
+$run = fake_runner(array(0, 1, 0));
+check('reload: shell failure falls back to systemctl try-restart', @prosody_reload_groups($run) === TRUE
+    && $GLOBALS['calls'][2] === array('/usr/bin/systemctl', 'try-restart', 'prosody.service'));
+
+// --- main and source checks ---
+check('main rejects any argument', @prosody_main(array('prosodygroup', '; id')) === 1);
+$src = file_get_contents($helper);
+check('helper: no shell execution functions or backticks',
+    !preg_match('/(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen)\s*\(|`/', $src));
+check('helper: no telnet port / nc', strpos($src, '5582') === FALSE && !preg_match('/\bnc\b/', $src));
+check('helper: acl.db opened read-only', strpos($src, 'Pdo\\Sqlite::OPEN_READONLY') !== FALSE && strpos($src, 'PDO::SQLITE_OPEN_READONLY') !== FALSE);
+check('helper: no /tmp paths', strpos($src, '/tmp') === FALSE);
+$out = array();
+exec('php -l '.escapeshellarg($helper).' 2>&1', $out, $ret);
+check('helper: php -l', $ret === 0);
+
+array_map('unlink', glob("$scratch/*"));
+rmdir($scratch);
+
+$done = TRUE;
+echo $fails === 0 ? "ALL PASS\n" : "$fails FAILED\n";
+exit($fails === 0 ? 0 : 1);

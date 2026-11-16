@@ -1,0 +1,89 @@
+#!/bin/bash
+# Static packaging checks for issabel-prosody-auth on EL10 (AlmaLinux 10,
+# Prosody 13 from EPEL 10, Lua 5.4, PHP 8.5).
+# Usage: bash tests/packaging_test.sh   (from anywhere; exits 1 on any FAIL)
+set -u
+
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+SPEC=$REPO/issabel-prosody-auth.spec
+CONF=$REPO/setup/etc/prosody/conf.d
+MODULE=$REPO/setup/usr/share/issabel/prosody/modules/mod_auth_issabel.lua
+HELPER=$REPO/setup/usr/share/issabel/privileged/prosodygroup
+
+fails=0
+pass() { echo "PASS: $*"; }
+fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
+check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
+refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
+
+BODY=$(sed '/^%changelog/,$d' "$SPEC")
+SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
+FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
+
+# --- spec: dependencies ---
+check "spec: requires Prosody 13" grep -Eq '^Requires:[[:space:]]*prosody[[:space:]]*>=[[:space:]]*13' <<<"$BODY"
+check "spec: requires lua-dbi" grep -Eq '^Requires:[[:space:]]*lua-dbi' <<<"$BODY"
+check "spec: requires php-pdo for the helper" grep -Eq '^Requires:[[:space:]]*php-pdo' <<<"$BODY"
+refute "spec: no lua-lpty (not in EL10)" grep -q 'lpty' <<<"$BODY"
+refute "spec: no perl modules" grep -Eq '^Requires.*perl' <<<"$BODY"
+refute "spec: no nmap-ncat" grep -q 'ncat' <<<"$BODY"
+refute "spec: no file requires on /bin or /sbin" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*/(s?bin)/' <<<"$BODY"
+
+# --- spec: arch and paths ---
+check "spec: noarch" grep -Eq '^BuildArch:[[:space:]]*noarch' <<<"$BODY"
+refute "spec: no hard-coded /usr/lib64 (noarch)" grep -Eq '/usr/lib64|%\{_libdir\}' <<<"$BODY"
+check "spec: module installed in the noarch plugin dir" \
+    grep -q '%{_datadir}/issabel/prosody/modules/mod_auth_issabel.lua' <<<"$BODY"
+refute "spec: no mod_auth_external" grep -q 'mod_auth_external' <<<"$BODY"
+
+# --- spec: scriptlets ---
+refute "spec: no sed edits of prosody.cfg.lua" grep -Eq '(^|[[:space:]])sed[[:space:]]' <<<"$SCRIPTS"
+refute "spec: no make in /etc/pki/prosody" grep -Eq '(^|[[:space:]])make[[:space:]]' <<<"$SCRIPTS"
+refute "spec: no admin_telnet" grep -q 'admin_telnet' <<<"$BODY"
+refute "spec: no service/chkconfig/init.d" grep -Eq '(^|[[:space:]])(service|chkconfig)[[:space:]]|init\.d' <<<"$SCRIPTS"
+refute "spec: no backticks or \$( ) in scriptlets" grep -Eq '`|\$\(' <<<"$SCRIPTS"
+refute "spec: no /tmp paths" grep -q '/tmp' <<<"$BODY"
+refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq '%\{(VERSION|RELEASE|NAME)\}' <<<"$SCRIPTS"
+check "spec: conf.d include added only when missing" grep -q '! grep -Eq .*Include' <<<"$SCRIPTS"
+check "spec: certificate created only when none exists" \
+    grep -Eq 'if \[ ! -e "\$crt" \] && \[ ! -e "\$key" \]' <<<"$SCRIPTS"
+check "spec: certificate key created with umask 077" grep -q 'umask 077 && openssl req' <<<"$SCRIPTS"
+check "spec: %post restarts prosody with try-restart" grep -q 'systemctl try-restart prosody.service' <<<"$SCRIPTS"
+check "spec: %post builds the shared roster" grep -q 'privileged/prosodygroup' <<<"$SCRIPTS"
+
+# --- spec: %files ---
+check "%files: root-owned by default" grep -Eq '^%defattr\(-, *root, *root' <<<"$FILES"
+check "%files: conf.d snippets are noreplace config" \
+    grep -Eq '^%config\(noreplace\) %\{_sysconfdir\}/prosody/conf.d/issabel.cfg.lua' <<<"$FILES"
+check "%files: generated roster is %ghost" grep -Eq '^%ghost .*sharedgroups.txt' <<<"$FILES"
+refute "%files: no globs" grep -Eq '\*' <<<"$FILES"
+refute "%files: does not own /etc/prosody or /etc/pki/prosody" \
+    grep -Eq '^(%dir )?(%\{_sysconfdir\}|/etc)/(pki/)?prosody/?$' <<<"$FILES"
+check "%changelog: has an entry for this release" \
+    grep -Eq "^\* .* - $(sed -n 's/^Version:[[:space:]]*//p' "$SPEC")-$(sed -n 's/^Release:[[:space:]]*//p' "$SPEC")\$" "$SPEC"
+
+# --- config snippets ---
+for f in "$CONF"/*.cfg.lua; do
+    check "config: Lua syntax ${f#"$REPO"/}" luac5.4 -p "$f"
+done
+check "config: issabel host uses mod_auth_issabel" grep -Eq '^[[:space:]]*authentication = "issabel"' "$CONF/issabel.cfg.lua"
+check "config: plugin_paths points at the noarch module dir" \
+    grep -q 'plugin_paths = { "/usr/share/issabel/prosody/modules" }' "$CONF/issabel.cfg.lua"
+check "config: plugin_paths is set before any VirtualHost (global)" \
+    awk '/^VirtualHost/{exit 1} /^plugin_paths/{found=1} END{exit !found}' "$CONF/issabel.cfg.lua"
+refute "config: no external auth" grep -Rq 'external_auth' "$CONF"
+refute "config: no deprecated cross_domain_websocket option" grep -Rq '^[^-]*cross_domain_websocket' "$CONF"
+refute "config: no global authentication override" \
+    awk '/^VirtualHost/{exit 1} /^[[:space:]]*authentication/{found=1} END{exit !found}' "$CONF/issabel.cfg.lua"
+
+# --- Lua module ---
+check "module: Lua 5.4 syntax" luac5.4 -p "$MODULE"
+check "module: registers an auth provider" grep -q 'module:provides("auth", provider)' "$MODULE"
+refute "module: no lpty/lpc/os.execute/io.popen" grep -Eq 'lpty|lpc|os\.execute|io\.popen' "$MODULE"
+refute "module: no string-built SQL" grep -Eq '\.\.[[:space:]]*username|username[[:space:]]*\.\.' "$MODULE"
+
+# --- helper ---
+check "helper: php -l" php -l "$HELPER"
+
+if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
+[ "$fails" -eq 0 ]
