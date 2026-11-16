@@ -78,10 +78,17 @@ local function query(sql, ...)
 end
 
 -- Returns the stored hash, false when the user does not exist, nil on error.
+-- Prosody nodepreps (lowercases) the SASL username, so the Issabel login is
+-- matched case-insensitively; two logins differing only in case are
+-- ambiguous and refused.
 local function stored_hash(username)
-	local rows, err = query("SELECT md5_password FROM acl_user WHERE name = ?", username);
+	local rows, err = query("SELECT md5_password FROM acl_user WHERE name = ? COLLATE NOCASE", username);
 	if not rows then return nil, err; end
 	if rows[1] == nil then return false; end
+	if rows[2] ~= nil then
+		module:log("warn", "Login %s matches several Issabel users (case), refused", username);
+		return nil, "Ambiguous user";
+	end
 	return rows[1][1];
 end
 

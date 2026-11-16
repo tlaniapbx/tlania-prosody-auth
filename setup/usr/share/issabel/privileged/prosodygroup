@@ -99,16 +99,31 @@ function prosody_write_atomic($path, $content, $group = 'prosody')
     return $ok;
 }
 
-/* Runs a command given as an argv array (no shell); returns its exit code. */
-function prosody_run(array $argv)
+/* Runs a command given as an argv array (no shell). Returns its exit code,
+ * or array(exit code, stdout) when $capture is TRUE. */
+function prosody_run(array $argv, $capture = FALSE)
 {
     $proc = proc_open($argv, array(
         0 => array('file', '/dev/null', 'r'),
-        1 => array('file', '/dev/null', 'w'),
+        1 => $capture ? array('pipe', 'w') : array('file', '/dev/null', 'w'),
         2 => array('file', '/dev/null', 'w'),
     ), $pipes);
-    if (!is_resource($proc)) return -1;
-    return proc_close($proc);
+    if (!is_resource($proc)) return $capture ? array(-1, '') : -1;
+    $out = '';
+    if ($capture) {
+        $out = (string)stream_get_contents($pipes[1], 65536);
+        fclose($pipes[1]);
+    }
+    $rc = proc_close($proc);
+    return $capture ? array($rc, $out) : $rc;
+}
+
+/* prosodyctl shell exits 0 even when the module was reloaded on no host
+ * ("Module reloaded on 0 hosts"), so success is read from its output. */
+function prosody_reload_succeeded($rc, $out)
+{
+    return $rc === 0 && preg_match('/\breloaded\b/i', $out)
+        && !preg_match('/\bon 0 hosts?\b/i', $out);
 }
 
 function prosody_reload_groups($run = 'prosody_run')
@@ -117,10 +132,11 @@ function prosody_reload_groups($run = 'prosody_run')
         return TRUE;    // Not running: the next start reads the new file.
     }
     // prosodyctl shell module reload groups issabel -> module:reload("groups", "issabel")
-    if ($run(array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', PROSODY_HOST)) === 0) {
+    $r = $run(array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', PROSODY_HOST), TRUE);
+    if (is_array($r) && prosody_reload_succeeded($r[0], $r[1])) {
         return TRUE;
     }
-    fwrite(STDERR, "prosodygroup: prosodyctl shell failed, restarting prosody\n");
+    fwrite(STDERR, "prosodygroup: prosodyctl shell reload failed, restarting prosody\n");
     return $run(array('/usr/bin/systemctl', 'try-restart', 'prosody.service')) === 0;
 }
 

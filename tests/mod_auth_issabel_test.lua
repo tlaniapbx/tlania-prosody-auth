@@ -19,6 +19,9 @@ local USERS = {
 	{ "upper", MD5["ñandú"]:upper() },
 	{ "bad name", MD5["se:cret"] },
 	{ "nohash", "" },
+	{ "Operator1", MD5["se:cret"] },
+	{ "Twin", MD5["se:cret"] },
+	{ "twin", MD5["other"] },
 };
 
 local log = { sql = {}, params = {}, connects = 0, readonly = 0 };
@@ -32,9 +35,9 @@ local function stmt_for(sql)
 			log.params[#log.params + 1] = params;
 			if sql == "PRAGMA query_only = ON" then
 				log.readonly = log.readonly + 1;
-			elseif sql == "SELECT md5_password FROM acl_user WHERE name = ?" then
+			elseif sql == "SELECT md5_password FROM acl_user WHERE name = ? COLLATE NOCASE" then
 				for _, u in ipairs(USERS) do
-					if u[1] == params[1] then result[#result + 1] = { u[2] }; end
+					if u[1]:lower() == params[1]:lower() then result[#result + 1] = { u[2] }; end
 				end
 			elseif sql == "SELECT name FROM acl_user" then
 				for _, u in ipairs(USERS) do result[#result + 1] = { u[1] }; end
@@ -139,7 +142,7 @@ check("user_exists: invalid name", provider.user_exists("x y") == nil);
 
 local listed = {};
 for name in provider.users() do listed[#listed + 1] = name; end
-check("users() lists only valid names", table.concat(listed, ",") == "admin,colon.user,upper,nohash");
+check("users() lists only valid names", table.concat(listed, ",") == "admin,colon.user,upper,nohash,Operator1,Twin,twin");
 
 check("set_password is not supported", provider.set_password("admin", "x") == nil);
 check("create_user is not supported", provider.create_user("new", "x") == nil);
@@ -151,6 +154,11 @@ check("SASL handler for the module host", sasl.realm == "issabel");
 check("SASL plain_test accepts the right password", sasl.profile.plain_test(sasl, "admin", "se:cret", "issabel") == true);
 check("SASL plain_test rejects a wrong password", sasl.profile.plain_test(sasl, "admin", "wrong", "issabel") == false);
 check("SASL offers only plain_test (no stored password exposed)", sasl.profile.plain == nil);
+
+-- Prosody lowercases the SASL username before calling the provider
+check("mixed-case Issabel login matches its lowercased JID", provider.test_password("operator1", "se:cret") == true);
+check("logins differing only in case are ambiguous and refused", provider.test_password("twin", "se:cret") == nil
+	and provider.test_password("twin", "other") == nil);
 
 db_down = true;
 check("database unavailable: login fails closed", provider.test_password("admin", "se:cret") == nil);

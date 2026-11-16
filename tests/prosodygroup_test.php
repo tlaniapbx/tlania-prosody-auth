@@ -70,20 +70,26 @@ check('write_atomic refuses a missing directory (no system temp fallback)',
 function fake_runner(array $codes)
 {
     $GLOBALS['calls'] = array();
-    return function (array $argv) use (&$codes) {
+    return function (array $argv, $capture = FALSE) use (&$codes) {
         $GLOBALS['calls'][] = $argv;
-        return array_shift($codes);
+        $c = array_shift($codes);
+        return $capture ? (is_array($c) ? $c : array($c, '')) : $c;
     };
 }
 $run = fake_runner(array(3));
 check('reload: prosody not running -> nothing else is run', prosody_reload_groups($run) === TRUE
     && $GLOBALS['calls'] === array(array('/usr/bin/systemctl', '--quiet', 'is-active', 'prosody.service')));
-$run = fake_runner(array(0, 0));
+$run = fake_runner(array(0, array(0, "Reloaded on issabel\n")));
 check('reload: prosodyctl shell module reload groups issabel', prosody_reload_groups($run) === TRUE
     && $GLOBALS['calls'][1] === array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', 'issabel')
     && count($GLOBALS['calls']) === 2);
-$run = fake_runner(array(0, 1, 0));
+$run = fake_runner(array(0, array(1, ''), 0));
 check('reload: shell failure falls back to systemctl try-restart', @prosody_reload_groups($run) === TRUE
+    && $GLOBALS['calls'][2] === array('/usr/bin/systemctl', 'try-restart', 'prosody.service'));
+// live run: prosodyctl shell exits 0 but prints "Module reloaded on 0 hosts"
+$run = fake_runner(array(0, array(0, "Module reloaded on 0 hosts\n"), 0));
+check('reload: exit 0 with "reloaded on 0 hosts" falls back to try-restart', @prosody_reload_groups($run) === TRUE
+    && count($GLOBALS['calls']) === 3
     && $GLOBALS['calls'][2] === array('/usr/bin/systemctl', 'try-restart', 'prosody.service'));
 
 // --- main and source checks ---

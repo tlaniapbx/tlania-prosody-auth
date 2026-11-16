@@ -49,6 +49,10 @@ check "spec: certificate created only when none exists" \
     grep -Eq 'if \[ ! -e "\$crt" \] && \[ ! -e "\$key" \]' <<<"$SCRIPTS"
 check "spec: certificate key created with umask 077" grep -q 'umask 077 && openssl req' <<<"$SCRIPTS"
 check "spec: %post restarts prosody with try-restart" grep -q 'systemctl try-restart prosody.service' <<<"$SCRIPTS"
+check "spec: %post enables prosody on first install" grep -q 'systemctl enable --now prosody.service' <<<"$SCRIPTS"
+check "conf.d: WebSocket HTTPS through https_ssl with the package certificate" \
+    grep -q 'certificate = "/etc/pki/prosody/issabel.crt"' "$REPO/setup/etc/prosody/conf.d/websocket.cfg.lua"
+refute "conf.d: no https_certificate (ignored by Prosody 13)" grep -q '^https_certificate' "$REPO/setup/etc/prosody/conf.d/websocket.cfg.lua"
 check "spec: %post builds the shared roster" grep -q 'privileged/prosodygroup' <<<"$SCRIPTS"
 
 # --- spec: %files ---

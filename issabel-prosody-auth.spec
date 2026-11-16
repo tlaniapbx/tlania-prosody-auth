@@ -3,7 +3,7 @@
 Summary: Issabel authentication and shared roster for the Prosody XMPP server
 Name: issabel-prosody-auth
 Version: 1.0
-Release: 4
+Release: 5
 License: GPL
 Source0: issabel-%{modname}-%{version}.tar.gz
 Group: System/Administration
@@ -81,6 +81,15 @@ if [ ! -e %{_sysconfdir}/prosody/sharedgroups.txt ]; then
     chgrp prosody %{_sysconfdir}/prosody/sharedgroups.txt
     chmod 0640 %{_sysconfdir}/prosody/sharedgroups.txt
 fi
+if [ $1 -eq 1 ]; then
+    # First install: Prosody is not enabled by its own package; XMPP is part
+    # of Issabel, so enable it (and start it when systemd is running).
+    if [ -d /run/systemd/system ]; then
+        systemctl enable --now prosody.service >/dev/null 2>&1 || :
+    else
+        systemctl enable prosody.service >/dev/null 2>&1 || :
+    fi
+fi
 systemctl try-restart prosody.service >/dev/null 2>&1 || :
 
 %postun
@@ -97,6 +106,12 @@ systemctl try-restart prosody.service >/dev/null 2>&1 || :
 %ghost %attr(0640, root, prosody) %{_sysconfdir}/prosody/sharedgroups.txt
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.0-5
+- Enable prosody.service on first install; WebSocket HTTPS uses the
+  package's issabel.crt/key through https_ssl (Prosody 13 ignored
+  https_certificate); group reload checks prosodyctl output (exit 0 on
+  zero hosts); logins matched case-insensitively, ambiguous ones refused.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.0-4
 - Port to AlmaLinux 10 with Prosody 13 and Lua 5.4: new mod_auth_issabel
   (lua-dbi, read-only acl.db, prepared statements, MD5 of the password
