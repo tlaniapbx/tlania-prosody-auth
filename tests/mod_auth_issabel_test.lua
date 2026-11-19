@@ -12,20 +12,50 @@ local MD5 = {
 	["ñandú"] = "97e5094e8302a2129151f075165779e2",
 };
 
--- Fake acl_user table.
+-- PBKDF2-HMAC-SHA256 (hex) of known inputs, computed with PHP
+-- hash_pbkdf2("sha256", pw, salt, iter, 64, false) and with Prosody 13
+-- util.hashes.pbkdf2_hmac_sha256 (identical results). The 1000-iteration
+-- one is the cross-language vector shared with the framework tests.
+local SALT_A = "00112233445566778899aabbccddeeff";
+local SALT_B = "0123456789abcdef0123456789abcdef";
+local PBKDF2 = {
+	["secret\0" .. SALT_A .. "\0" .. 1000] = "cc06731b408271c0b42e62e7e3e377e07aea6da8a5a966123e3d99a3b6a0f46a",
+	["secret\0" .. SALT_A .. "\0" .. 10000] = "5763dc53a1146472f0f51bd445a0e69c8daa5fc7776cf670508a1dde8a065ed2",
+	["secret\0" .. SALT_A .. "\0" .. 600000] = "f96a4b7adf8adf97e22b10a125e43dec6533ec64b5982567869d2c0511b3f3f5",
+	["secret\0" .. SALT_A .. "\0" .. 10000001] = "f3cddc3ae56f674af7824477e53abe49827fb33a1300355d7da4a69a1dd52f10",
+	["se:cret\0" .. SALT_B .. "\0" .. 600000] = "4509129e98abf087c4d8d82950f5a63b7efa90d9e5675407ed2111e60f6647eb",
+};
+local function phc(iter, salt, pw)
+	return ("pbkdf2_sha256$%d$%s$%s"):format(iter, salt, PBKDF2[pw .. "\0" .. salt .. "\0" .. iter]);
+end
+local HASHED = phc(600000, SALT_B, "se:cret");
+
+-- Fake acl_user table: name, password_hash, md5_password.
 local USERS = {
-	{ "admin", MD5["se:cret"] },
-	{ "colon.user", MD5["a:b:c"] },
-	{ "upper", MD5["ñandú"]:upper() },
-	{ "bad name", MD5["se:cret"] },
-	{ "nohash", "" },
-	{ "Operator1", MD5["se:cret"] },
-	{ "Twin", MD5["se:cret"] },
-	{ "twin", MD5["other"] },
+	{ "admin", "", MD5["se:cret"] },
+	{ "colon.user", "", MD5["a:b:c"] },
+	{ "upper", "", MD5["ñandú"]:upper() },
+	{ "bad name", "", MD5["se:cret"] },
+	{ "nohash", "", "" },
+	{ "Operator1", "", MD5["se:cret"] },
+	{ "Twin", "", MD5["se:cret"] },
+	{ "twin", "", MD5["other"] },
+	{ "hashed", HASHED, "" },
+	{ "knocker", HASHED, MD5["se:cret"] },
+	{ "stale", HASHED, MD5["wrong"] },
+	{ "nullmd5", HASHED, nil },
+	{ "min.iter", phc(10000, SALT_A, "secret"), "" },
+	{ "std.iter", phc(600000, SALT_A, "secret"), "" },
+	{ "low.iter", phc(1000, SALT_A, "secret"), MD5["se:cret"] },
+	{ "high.iter", phc(10000001, SALT_A, "secret"), "" },
+	{ "bad.salt", "pbkdf2_sha256$600000$" .. ("z"):rep(32) .. "$" .. PBKDF2["se:cret\0" .. SALT_B .. "\0" .. 600000], MD5["se:cret"] },
+	{ "short.dk", "pbkdf2_sha256$600000$" .. SALT_B .. "$4509129e", MD5["se:cret"] },
+	{ "other.alg", "bcrypt$2y$12$abcdefghijklmnopqrstuv", MD5["se:cret"] },
 };
 
-local log = { sql = {}, params = {}, connects = 0, readonly = 0 };
+local log = { sql = {}, params = {}, connects = 0, readonly = 0, pbkdf2 = 0 };
 local db_down = false;
+local old_schema = false; -- acl.db created before the password_hash column
 
 local function stmt_for(sql)
 	local result = {};
@@ -35,9 +65,13 @@ local function stmt_for(sql)
 			log.params[#log.params + 1] = params;
 			if sql == "PRAGMA query_only = ON" then
 				log.readonly = log.readonly + 1;
+			elseif sql == "SELECT password_hash, md5_password FROM acl_user WHERE name = ? COLLATE NOCASE" then
+				for _, u in ipairs(USERS) do
+					if u[1]:lower() == params[1]:lower() then result[#result + 1] = { u[2], u[3] }; end
+				end
 			elseif sql == "SELECT md5_password FROM acl_user WHERE name = ? COLLATE NOCASE" then
 				for _, u in ipairs(USERS) do
-					if u[1]:lower() == params[1]:lower() then result[#result + 1] = { u[2] }; end
+					if u[1]:lower() == params[1]:lower() then result[#result + 1] = { u[3] }; end
 				end
 			elseif sql == "SELECT name FROM acl_user" then
 				for _, u in ipairs(USERS) do result[#result + 1] = { u[1] }; end
@@ -64,6 +98,9 @@ package.preload["DBI"] = function ()
 				autocommit = function () return true; end,
 				prepare = function (_, sql)
 					log.sql[#log.sql + 1] = sql;
+					if old_schema and sql:find("password_hash", 1, true) then
+						return nil, "no such column: password_hash";
+					end
 					return stmt_for(sql);
 				end,
 				close = function () end,
@@ -77,7 +114,18 @@ package.preload["util.hashes"] = function ()
 			assert(hex == true, "md5 must be requested as hex");
 			return MD5[data] or ("0"):rep(32);
 		end,
+		-- Table-driven PBKDF2: raw 32-byte output for the known inputs only.
+		pbkdf2_hmac_sha256 = function (password, salt, iterations)
+			log.pbkdf2 = log.pbkdf2 + 1;
+			assert(math.type(iterations) == "integer", "iterations must be an integer");
+			local hex = PBKDF2[password .. "\0" .. salt .. "\0" .. iterations] or ("ff"):rep(32);
+			return (hex:gsub("%x%x", function (h) return string.char(tonumber(h, 16)); end));
+		end,
 	};
+end
+package.preload["util.hex"] = function ()
+	local function to(s) return (s:gsub(".", function (c) return ("%02x"):format(c:byte()); end)); end
+	return { encode = to, to = to };
 end
 package.preload["util.sasl"] = function ()
 	return { new = function (realm, profile) return { realm = realm, profile = profile }; end };
@@ -142,7 +190,8 @@ check("user_exists: invalid name", provider.user_exists("x y") == nil);
 
 local listed = {};
 for name in provider.users() do listed[#listed + 1] = name; end
-check("users() lists only valid names", table.concat(listed, ",") == "admin,colon.user,upper,nohash,Operator1,Twin,twin");
+check("users() lists only valid names", table.concat(listed, ",")
+	== "admin,colon.user,upper,nohash,Operator1,Twin,twin,hashed,knocker,stale,nullmd5,min.iter,std.iter,low.iter,high.iter,bad.salt,short.dk,other.alg");
 
 check("set_password is not supported", provider.set_password("admin", "x") == nil);
 check("create_user is not supported", provider.create_user("new", "x") == nil);
@@ -159,6 +208,41 @@ check("SASL offers only plain_test (no stored password exposed)", sasl.profile.p
 check("mixed-case Issabel login matches its lowercased JID", provider.test_password("operator1", "se:cret") == true);
 check("logins differing only in case are ambiguous and refused", provider.test_password("twin", "se:cret") == nil
 	and provider.test_password("twin", "other") == nil);
+
+-- password_hash (PBKDF2-HMAC-SHA256): when set, it is the only credential
+check("hashed user: correct password authenticates", provider.test_password("hashed", "se:cret") == true);
+check("hashed user: wrong password is rejected", provider.test_password("hashed", "wrong") == nil);
+check("hashed user: stored password_hash is not accepted as the password",
+	provider.test_password("hashed", HASHED) == nil);
+check("hashed user: MD5 of the password is not accepted (no pass-the-hash)",
+	provider.test_password("hashed", MD5["se:cret"]) == nil);
+check("portknock user (hash + md5): correct password authenticates", provider.test_password("knocker", "se:cret") == true);
+check("portknock user: md5_password is not accepted as the password", provider.test_password("knocker", MD5["se:cret"]) == nil);
+check("password_hash set: legacy md5_password is ignored", provider.test_password("stale", "wrong") == nil
+	and provider.test_password("stale", "se:cret") == true);
+check("password_hash set and md5_password NULL: authenticates", provider.test_password("nullmd5", "se:cret") == true);
+check("10000 iterations (minimum) authenticates", provider.test_password("min.iter", "secret") == true);
+check("600000 iterations authenticates", provider.test_password("std.iter", "secret") == true);
+local calls = log.pbkdf2;
+check("1000 iterations (below the minimum) is refused, even with a matching md5",
+	provider.test_password("low.iter", "secret") == nil and provider.test_password("low.iter", "se:cret") == nil);
+check("10000001 iterations (above the maximum) is refused", provider.test_password("high.iter", "secret") == nil);
+check("out-of-range iterations never reach PBKDF2", log.pbkdf2 == calls);
+check("malformed salt is refused without md5 fallback", provider.test_password("bad.salt", "se:cret") == nil);
+check("short derived key is refused without md5 fallback", provider.test_password("short.dk", "se:cret") == nil);
+check("unknown hash algorithm is refused without md5 fallback", provider.test_password("other.alg", "se:cret") == nil);
+
+-- acl.db from before the password_hash column: md5-only query
+old_schema = true;
+local before_sql = #log.sql;
+check("old schema: legacy md5 login still works", provider.test_password("admin", "se:cret") == true);
+check("old schema: falls back to the md5_password query",
+	log.sql[#log.sql - 1] == "SELECT md5_password FROM acl_user WHERE name = ? COLLATE NOCASE" or
+	log.sql[#log.sql] == "SELECT md5_password FROM acl_user WHERE name = ? COLLATE NOCASE");
+check("old schema: wrong password is rejected", provider.test_password("admin", "wrong") == nil);
+check("old schema: user_exists works", provider.user_exists("admin") == true and provider.user_exists("nobody") == false);
+check("old schema: queries were issued", #log.sql > before_sql);
+old_schema = false;
 
 db_down = true;
 check("database unavailable: login fails closed", provider.test_password("admin", "se:cret") == nil);

@@ -26,8 +26,11 @@ junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `p
 - **Autenticación:** el nuevo módulo `mod_auth_issabel` (API de Prosody 13) reemplaza a
   `mod_auth_external` y al script Perl, que necesitaban `lua-lpty` (no existe en EL10). Lee
   `acl_user` de `/var/www/db/acl.db` en modo solo lectura con `lua-dbi` (SQLite3) y consultas
-  preparadas, compara en tiempo constante el MD5 de la clave con el hash que guarda el
-  framework y nunca acepta el hash guardado como clave. Las claves con `:` funcionan. Las
+  preparadas y verifica `password_hash` (PBKDF2-HMAC-SHA256 con sal,
+  `pbkdf2_sha256$iteraciones$sal$hex`, entre 10000 y 10000000 iteraciones); si el usuario
+  todavía no lo tiene, compara el MD5 heredado (`md5_password`), que el framework reemplaza en
+  el siguiente ingreso web. Compara en tiempo constante y nunca acepta un hash guardado como
+  clave. Las claves con `:` funcionan. Las
   cuentas y claves se administran solo desde la interfaz web.
 - **Configuración:** `conf.d/issabel.cfg.lua` define el host `issabel` (autenticación, grupos,
   websocket y certificado) y agrega `/usr/share/issabel/prosody/modules` a `plugin_paths`, por
