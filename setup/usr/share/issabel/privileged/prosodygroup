@@ -24,15 +24,15 @@
 */
 
 /*
- * Privileged helper (runs as root through issabel-helper): rewrites the
- * Prosody shared roster /etc/prosody/sharedgroups.txt from the Issabel web
- * users and reloads mod_groups on the "issabel" host.
+ * Helper privilegiado (se ejecuta como root mediante issabel-helper): reescribe el
+ * roster compartido de Prosody /etc/prosody/sharedgroups.txt a partir de los usuarios
+ * web de Issabel y recarga mod_groups en el host "issabel".
  *
- * Usage: issabel-helper prosodygroup        (takes no arguments)
+ * Uso: issabel-helper prosodygroup        (no recibe argumentos)
  *
- * acl.db is opened read-only; user names are checked against the same
- * allowlist as mod_auth_issabel; the file is replaced atomically; Prosody
- * is driven through "prosodyctl shell" with an argv array (no shell).
+ * acl.db se abre en solo lectura; los nombres de usuario se verifican contra la misma
+ * lista de permitidos que mod_auth_issabel; el archivo se reemplaza atómicamente; Prosody
+ * se controla mediante "prosodyctl shell" con un arreglo argv (sin shell).
  */
 
 const PROSODY_ACL_DB      = '/var/www/db/acl.db';
@@ -45,13 +45,13 @@ function prosody_valid_user($name)
     return is_string($name) && preg_match(PROSODY_USER_REGEX, $name) === 1;
 }
 
-/* Returns the list of valid user names, or NULL when the DB cannot be read. */
+/* Devuelve la lista de nombres de usuario válidos, o NULL cuando no se puede leer la DB. */
 function prosody_read_users($dbPath)
 {
     if (!file_exists($dbPath)) return array();
     try {
-        // Pdo\Sqlite constants exist since PHP 8.4; the PDO::SQLITE_* ones are
-        // deprecated in PHP 8.5.
+        // Las constantes Pdo\Sqlite existen desde PHP 8.4; las PDO::SQLITE_* están
+        // obsoletas en PHP 8.5.
         $readOnly = class_exists('Pdo\\Sqlite')
             ? array(Pdo\Sqlite::ATTR_OPEN_FLAGS => Pdo\Sqlite::OPEN_READONLY)
             : array(PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY);
@@ -82,12 +82,12 @@ function prosody_build_groups(array $names, $host = PROSODY_HOST)
     return $content;
 }
 
-/* Writes $content to $path through a temporary file in the same directory. */
+/* Escribe $content en $path mediante un archivo temporal en el mismo directorio. */
 function prosody_write_atomic($path, $content, $group = 'prosody')
 {
     $dir = dirname($path);
     if (!is_dir($dir)) return FALSE;
-    // tempnam() falls back to the system temp dir; only accept $dir.
+    // tempnam() recurre al directorio temporal del sistema; solo se acepta $dir.
     $tmp = tempnam($dir, '.sharedgroups.');
     if ($tmp === FALSE) return FALSE;
     if (dirname($tmp) !== $dir) { @unlink($tmp); return FALSE; }
@@ -99,8 +99,8 @@ function prosody_write_atomic($path, $content, $group = 'prosody')
     return $ok;
 }
 
-/* Runs a command given as an argv array (no shell). Returns its exit code,
- * or array(exit code, stdout) when $capture is TRUE. */
+/* Ejecuta un comando dado como arreglo argv (sin shell). Devuelve su código de salida,
+ * o array(código de salida, stdout) cuando $capture es TRUE. */
 function prosody_run(array $argv, $capture = FALSE)
 {
     $proc = proc_open($argv, array(
@@ -118,8 +118,8 @@ function prosody_run(array $argv, $capture = FALSE)
     return $capture ? array($rc, $out) : $rc;
 }
 
-/* prosodyctl shell exits 0 even when the module was reloaded on no host
- * ("Module reloaded on 0 hosts"), so success is read from its output. */
+/* prosodyctl shell sale con 0 incluso cuando el módulo se recargó en ningún host
+ * ("Module reloaded on 0 hosts"), por lo que el éxito se lee de su salida. */
 function prosody_reload_succeeded($rc, $out)
 {
     return $rc === 0 && preg_match('/\breloaded\b/i', $out)
@@ -129,7 +129,7 @@ function prosody_reload_succeeded($rc, $out)
 function prosody_reload_groups($run = 'prosody_run')
 {
     if ($run(array('/usr/bin/systemctl', '--quiet', 'is-active', 'prosody.service')) !== 0) {
-        return TRUE;    // Not running: the next start reads the new file.
+        return TRUE;    // No está en ejecución: el siguiente inicio lee el archivo nuevo.
     }
     // prosodyctl shell module reload groups issabel -> module:reload("groups", "issabel")
     $r = $run(array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', PROSODY_HOST), TRUE);

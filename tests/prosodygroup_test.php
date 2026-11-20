@@ -1,7 +1,7 @@
 <?php
 /*
- * Tests for the prosodygroup privileged helper (no root, no Prosody needed).
- * Usage: php tests/prosodygroup_test.php   (exits 1 on any FAIL)
+ * Pruebas del helper privilegiado prosodygroup (no necesita root ni Prosody).
+ * Uso: php tests/prosodygroup_test.php   (termina con 1 ante cualquier FAIL)
  */
 
 define('PROSODYGROUP_NO_MAIN', TRUE);
@@ -13,7 +13,7 @@ register_shutdown_function(function () {
     }
 });
 $helper = __DIR__.'/../setup/usr/share/issabel/privileged/prosodygroup';
-ob_start();                 // swallow the shebang line of the included script
+ob_start();                 // descartar la línea shebang del script incluido
 require $helper;
 ob_end_clean();
 
@@ -28,7 +28,7 @@ function check($desc, $cond)
 $scratch = sys_get_temp_dir().'/prosodygroup_test.'.getmypid();
 mkdir($scratch, 0700);
 
-// --- user name allowlist (same as mod_auth_issabel) ---
+// --- lista de permitidos de nombres de usuario (igual que mod_auth_issabel) ---
 foreach (array('admin', 'john.doe', 'user_1', 'a-b', str_repeat('a', 64)) as $ok) {
     check("valid user name '$ok'", prosody_valid_user($ok));
 }
@@ -36,7 +36,7 @@ foreach (array('', 'bad name', "evil\n[Group]", '-x', '../x', 'a@b', "a'b", str_
     check('invalid user name '.json_encode($bad), !prosody_valid_user($bad));
 }
 
-// --- reading acl.db ---
+// --- lectura de acl.db ---
 $dbPath = "$scratch/acl.db";
 $db = new PDO('sqlite:'.$dbPath);
 $db->exec('CREATE TABLE acl_user (id INTEGER PRIMARY KEY, name TEXT, md5_password TEXT)');
@@ -51,7 +51,7 @@ check('read_users: missing database means no users', prosody_read_users("$scratc
 file_put_contents("$scratch/broken.db", 'not a database');
 check('read_users: unreadable database is an error (NULL)', @prosody_read_users("$scratch/broken.db") === NULL);
 
-// --- groups file ---
+// --- archivo de grupos ---
 check('build_groups writes the [Issabel] group with user@issabel lines',
     prosody_build_groups(array('admin', 'john.doe')) === "[Issabel]\nadmin@issabel\njohn.doe@issabel\n");
 check('build_groups never writes an invalid name',
@@ -66,7 +66,7 @@ check('write_atomic leaves no temporary file', count(glob("$scratch/.sharedgroup
 check('write_atomic refuses a missing directory (no system temp fallback)',
     @prosody_write_atomic("$scratch/nodir/sharedgroups.txt", 'x') === FALSE);
 
-// --- reload through prosodyctl shell (argv arrays, no shell) ---
+// --- recarga mediante prosodyctl shell (arreglos argv, sin shell) ---
 function fake_runner(array $codes)
 {
     $GLOBALS['calls'] = array();
@@ -86,13 +86,13 @@ check('reload: prosodyctl shell module reload groups issabel', prosody_reload_gr
 $run = fake_runner(array(0, array(1, ''), 0));
 check('reload: shell failure falls back to systemctl try-restart', @prosody_reload_groups($run) === TRUE
     && $GLOBALS['calls'][2] === array('/usr/bin/systemctl', 'try-restart', 'prosody.service'));
-// live run: prosodyctl shell exits 0 but prints "Module reloaded on 0 hosts"
+// ejecución real: prosodyctl shell sale con 0 pero imprime "Module reloaded on 0 hosts"
 $run = fake_runner(array(0, array(0, "Module reloaded on 0 hosts\n"), 0));
 check('reload: exit 0 with "reloaded on 0 hosts" falls back to try-restart', @prosody_reload_groups($run) === TRUE
     && count($GLOBALS['calls']) === 3
     && $GLOBALS['calls'][2] === array('/usr/bin/systemctl', 'try-restart', 'prosody.service'));
 
-// --- main and source checks ---
+// --- main y verificaciones de fuentes ---
 check('main rejects any argument', @prosody_main(array('prosodygroup', '; id')) === 1);
 $src = file_get_contents($helper);
 check('helper: no shell execution functions or backticks',

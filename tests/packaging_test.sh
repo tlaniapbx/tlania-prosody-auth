@@ -1,11 +1,11 @@
 #!/bin/bash
-# Static packaging checks for issabel-prosody-auth on EL10 (AlmaLinux 10,
-# Prosody 13 from EPEL 10, Lua 5.4, PHP 8.5).
-# Usage: bash tests/packaging_test.sh   (from anywhere; exits 1 on any FAIL)
+# Comprobaciones estáticas de empaquetado de issabel-prosody-auth en EL10 (AlmaLinux 10,
+# Prosody 13 de EPEL 10, Lua 5.4, PHP 8.5).
+# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-# Lua 5.4 compiler: luac5.4 on Debian/Arch, plain luac on EL10 (lua is 5.4 there)
+# Compilador de Lua 5.4: luac5.4 en Debian/Arch, luac simple en EL10 (allí lua es 5.4)
 LUAC=$(command -v luac5.4 || command -v luac || echo luac5.4)
 SPEC=$REPO/issabel-prosody-auth.spec
 CONF=$REPO/setup/etc/prosody/conf.d
@@ -22,7 +22,7 @@ BODY=$(sed '/^%changelog/,$d' "$SPEC")
 SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
 
-# --- spec: dependencies ---
+# --- spec: dependencias ---
 check "spec: requires Prosody 13" grep -Eq '^Requires:[[:space:]]*prosody[[:space:]]*>=[[:space:]]*13' <<<"$BODY"
 check "spec: requires lua-dbi" grep -Eq '^Requires:[[:space:]]*lua-dbi' <<<"$BODY"
 check "spec: requires php-pdo for the helper" grep -Eq '^Requires:[[:space:]]*php-pdo' <<<"$BODY"
@@ -31,7 +31,7 @@ refute "spec: no perl modules" grep -Eq '^Requires.*perl' <<<"$BODY"
 refute "spec: no nmap-ncat" grep -q 'ncat' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*/(s?bin)/' <<<"$BODY"
 
-# --- spec: arch and paths ---
+# --- spec: arquitectura y rutas ---
 check "spec: noarch" grep -Eq '^BuildArch:[[:space:]]*noarch' <<<"$BODY"
 refute "spec: no hard-coded /usr/lib64 (noarch)" grep -Eq '/usr/lib64|%\{_libdir\}' <<<"$BODY"
 check "spec: module installed in the noarch plugin dir" \
@@ -68,7 +68,7 @@ refute "%files: does not own /etc/prosody or /etc/pki/prosody" \
 check "%changelog: has an entry for this release" \
     grep -Eq "^\* .* - $(sed -n 's/^Version:[[:space:]]*//p' "$SPEC")-$(sed -n 's/^Release:[[:space:]]*//p' "$SPEC")\$" "$SPEC"
 
-# --- config snippets ---
+# --- fragmentos de configuración ---
 for f in "$CONF"/*.cfg.lua; do
     check "config: Lua syntax ${f#"$REPO"/}" "$LUAC" -p "$f"
 done
@@ -82,7 +82,7 @@ refute "config: no deprecated cross_domain_websocket option" grep -Rq '^[^-]*cro
 refute "config: no global authentication override" \
     awk '/^VirtualHost/{exit 1} /^[[:space:]]*authentication/{found=1} END{exit !found}' "$CONF/issabel.cfg.lua"
 
-# --- Lua module ---
+# --- módulo Lua ---
 check "module: Lua 5.4 syntax" "$LUAC" -p "$MODULE"
 check "module: registers an auth provider" grep -q 'module:provides("auth", provider)' "$MODULE"
 refute "module: no lpty/lpc/os.execute/io.popen" grep -Eq 'lpty|lpc|os\.execute|io\.popen' "$MODULE"

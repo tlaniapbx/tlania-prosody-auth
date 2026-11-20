@@ -1,12 +1,12 @@
--- Installed by issabel-prosody-auth (Prosody 13).
--- HTTPS for the WebSocket endpoint (wss://<server>:5281/xmpp-websocket).
--- Cross-origin requests are allowed by Prosody's default CORS policy, so the
--- deprecated cross_domain_websocket option is not used.
+-- Instalado por issabel-prosody-auth (Prosody 13).
+-- HTTPS para el endpoint WebSocket (wss://<server>:5281/xmpp-websocket).
+-- Prosody permite las peticiones de origen cruzado con su política CORS por defecto, por lo que la
+-- opción obsoleta cross_domain_websocket no se usa.
 https_ports = { 5281 }
--- Prosody 13 prefers certificates from its own directory over
--- https_certificate, so the service certificate is set explicitly with
--- https_ssl. The package's issabel.crt/key are readable by the prosody user
--- (the Asterisk asterisk.pem is not).
+-- Prosody 13 prefiere los certificados de su propio directorio sobre
+-- https_certificate, por lo que el certificado del servicio se establece explícitamente con
+-- https_ssl. El issabel.crt/key del paquete es legible por el usuario prosody
+-- (el asterisk.pem de Asterisk no lo es).
 https_ssl = {
 	certificate = "/etc/pki/prosody/issabel.crt";
 	key = "/etc/pki/prosody/issabel.key";

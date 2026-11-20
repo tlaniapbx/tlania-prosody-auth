@@ -1,21 +1,21 @@
--- mod_auth_issabel: Prosody 13 authentication provider for Issabel.
+-- mod_auth_issabel: proveedor de autenticación de Prosody 13 para Issabel.
 --
--- Users and passwords are the Issabel web users (table acl_user in
--- /var/www/db/acl.db). The database is opened read-only through lua-dbi
--- (SQLite3 driver) with prepared statements; accounts and passwords are
--- managed in the Issabel web interface, never from XMPP.
+-- Los usuarios y contraseñas son los usuarios web de Issabel (tabla acl_user en
+-- /var/www/db/acl.db). La base de datos se abre en solo lectura mediante lua-dbi
+-- (controlador SQLite3) con sentencias preparadas; las cuentas y contraseñas se
+-- administran en la interfaz web de Issabel, nunca desde XMPP.
 --
--- The framework stores password_hash =
+-- El framework almacena password_hash =
 --   pbkdf2_sha256$<iterations>$<salt>$<derived>
--- (salt: 32 hex chars used as the PBKDF2 salt string; derived: lowercase
--- hex of the 32-byte PBKDF2-HMAC-SHA256 output). When password_hash is set
--- it is the only credential checked. Otherwise the legacy md5_password
--- (lowercase hex MD5 of the password) is compared; the framework upgrades
--- that row at the next web login (this module opens acl.db read-only).
--- Comparisons are constant-time; neither stored value is ever accepted as
--- a password.
+-- (salt: 32 caracteres hex usados como cadena salt de PBKDF2; derived: hex en
+-- minúsculas de la salida PBKDF2-HMAC-SHA256 de 32 bytes). Cuando password_hash está definido
+-- es la única credencial verificada. En caso contrario se compara el md5_password heredado
+-- (MD5 de la contraseña en hex minúsculas); el framework actualiza
+-- esa fila en el siguiente inicio de sesión web (este módulo abre acl.db en solo lectura).
+-- Las comparaciones son de tiempo constante; ninguno de los valores almacenados se acepta nunca como
+-- contraseña.
 --
--- Enable it per host with:  authentication = "issabel"
+-- Habilítelo por host con:  authentication = "issabel"
 
 local new_sasl = require "util.sasl".new;
 local hashes = require "util.hashes";
@@ -26,18 +26,18 @@ local db_path = module:get_option_string("issabel_acl_db", "/var/www/db/acl.db")
 
 local USERNAME_MAX = 64;
 local PASSWORD_MAX = 1024;
--- Accepted PBKDF2 iteration counts (the framework writes 600000).
+-- Conteos de iteraciones PBKDF2 aceptados (el framework escribe 600000).
 local PBKDF2_MIN_ITERATIONS = 10000;
 local PBKDF2_MAX_ITERATIONS = 10000000;
 local NOT_SUPPORTED = "Accounts and passwords are managed in the Issabel web interface";
 
--- Same allowlist as the prosodygroup helper that writes the shared roster.
+-- La misma lista de permitidos que el helper prosodygroup que escribe el roster compartido.
 local function valid_username(username)
 	return type(username) == "string" and #username <= USERNAME_MAX
 		and username:match("^[A-Za-z0-9][A-Za-z0-9._%-]*$") ~= nil;
 end
 
--- Constant-time comparison of two strings of equal length.
+-- Comparación en tiempo constante de dos cadenas de igual longitud.
 local function const_equals(a, b)
 	if #a ~= #b then return false; end
 	local diff = 0;
@@ -47,8 +47,8 @@ local function const_equals(a, b)
 	return diff == 0;
 end
 
--- Runs one read-only query and returns all rows (arrays), or nil, err
--- without logging the query error.
+-- Ejecuta una consulta de solo lectura y devuelve todas las filas (arreglos), o nil, err
+-- sin registrar el error de la consulta.
 local function try_query(sql, ...)
 	local dbh, err = DBI.Connect("SQLite3", db_path);
 	if not dbh then
@@ -84,7 +84,7 @@ local function try_query(sql, ...)
 	return rows;
 end
 
--- Same as try_query, logging failures.
+-- Igual que try_query, registrando los fallos.
 local function query(sql, ...)
 	local rows, err = try_query(sql, ...);
 	if not rows then
@@ -93,12 +93,12 @@ local function query(sql, ...)
 	return rows, err;
 end
 
--- Returns the user's credentials { password_hash, md5_password }, false
--- when the user does not exist, nil on error. Prosody nodepreps
--- (lowercases) the SASL username, so the Issabel login is matched
--- case-insensitively; two logins differing only in case are ambiguous and
--- refused. An acl.db older than the password_hash column is read with the
--- md5-only query.
+-- Devuelve las credenciales del usuario { password_hash, md5_password }, false
+-- cuando el usuario no existe, nil ante un error. Prosody aplica nodeprep
+-- (minúsculas) al nombre de usuario SASL, por lo que el login de Issabel se compara
+-- sin distinguir mayúsculas; dos logins que solo difieren en mayúsculas son ambiguos y
+-- se rechazan. Un acl.db anterior a la columna password_hash se lee con la
+-- consulta solo de md5.
 local function stored_credentials(username)
 	local rows, err = try_query("SELECT password_hash, md5_password FROM acl_user WHERE name = ? COLLATE NOCASE", username);
 	if not rows and tostring(err):find("no such column", 1, true) then
@@ -118,7 +118,7 @@ local function stored_credentials(username)
 	return { rows[1][1], rows[1][2] };
 end
 
--- Verifies password against a pbkdf2_sha256$<iter>$<salt>$<derived> value.
+-- Verifica la contraseña contra un valor pbkdf2_sha256$<iter>$<salt>$<derived>.
 local function verify_pbkdf2(password, stored)
 	local iter, salt, derived = stored:match("^pbkdf2_sha256%$(%d+)%$(%x+)%$(%x+)$");
 	if not iter or #iter > 9 or #salt ~= 32 or #derived ~= 64 then
@@ -132,7 +132,7 @@ local function verify_pbkdf2(password, stored)
 	return type(dk) == "string" and const_equals(hex.encode(dk), derived:lower());
 end
 
--- Verifies password against the legacy unsalted MD5 (hex) value.
+-- Verifica la contraseña contra el MD5 (hex) heredado sin salt.
 local function verify_md5(password, stored)
 	if type(stored) ~= "string" or #stored ~= 32 or not stored:match("^%x+$") then
 		return false;

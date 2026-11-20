@@ -1,10 +1,10 @@
--- Unit tests for mod_auth_issabel with stubbed Prosody APIs and lua-dbi.
--- Usage: lua5.4 tests/mod_auth_issabel_test.lua   (exits 1 on any FAIL)
+-- Pruebas unitarias de mod_auth_issabel con APIs de Prosody y lua-dbi simuladas.
+-- Uso: lua5.4 tests/mod_auth_issabel_test.lua   (termina con 1 ante cualquier FAIL)
 
 local script_dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or ".";
 local MODULE = script_dir .. "/../setup/usr/share/issabel/prosody/modules/mod_auth_issabel.lua";
 
--- Precomputed MD5 (hex) of the passwords used below.
+-- MD5 precalculado (hex) de las contraseñas usadas más abajo.
 local MD5 = {
 	["se:cret"] = "a7b76428772471b08056ea872c82c31f",
 	["a:b:c"] = "02cc8f08398a4f3113b554e8105ebe4c",
@@ -12,10 +12,10 @@ local MD5 = {
 	["ñandú"] = "97e5094e8302a2129151f075165779e2",
 };
 
--- PBKDF2-HMAC-SHA256 (hex) of known inputs, computed with PHP
--- hash_pbkdf2("sha256", pw, salt, iter, 64, false) and with Prosody 13
--- util.hashes.pbkdf2_hmac_sha256 (identical results). The 1000-iteration
--- one is the cross-language vector shared with the framework tests.
+-- PBKDF2-HMAC-SHA256 (hex) de entradas conocidas, calculado con PHP
+-- hash_pbkdf2("sha256", pw, salt, iter, 64, false) y con Prosody 13
+-- util.hashes.pbkdf2_hmac_sha256 (resultados idénticos). El de 1000 iteraciones
+-- es el vector entre lenguajes compartido con las pruebas del framework.
 local SALT_A = "00112233445566778899aabbccddeeff";
 local SALT_B = "0123456789abcdef0123456789abcdef";
 local PBKDF2 = {
@@ -30,7 +30,7 @@ local function phc(iter, salt, pw)
 end
 local HASHED = phc(600000, SALT_B, "se:cret");
 
--- Fake acl_user table: name, password_hash, md5_password.
+-- Tabla acl_user simulada: name, password_hash, md5_password.
 local USERS = {
 	{ "admin", "", MD5["se:cret"] },
 	{ "colon.user", "", MD5["a:b:c"] },
@@ -114,7 +114,7 @@ package.preload["util.hashes"] = function ()
 			assert(hex == true, "md5 must be requested as hex");
 			return MD5[data] or ("0"):rep(32);
 		end,
-		-- Table-driven PBKDF2: raw 32-byte output for the known inputs only.
+		-- PBKDF2 guiado por tabla: salida cruda de 32 bytes solo para las entradas conocidas.
 		pbkdf2_hmac_sha256 = function (password, salt, iterations)
 			log.pbkdf2 = log.pbkdf2 + 1;
 			assert(math.type(iterations) == "integer", "iterations must be an integer");
@@ -176,7 +176,7 @@ for _, bad in ipairs({ "admin' OR '1'='1", "../admin", "", "bad name", "-admin",
 	end);
 end
 
--- Every query is a constant prepared statement; values travel as parameters.
+-- Toda consulta es una sentencia preparada constante; los valores viajan como parámetros.
 local concatenated = false;
 for _, sql in ipairs(log.sql) do
 	if sql:find("admin", 1, true) or sql:find("'", 1, true) then concatenated = true; end
@@ -204,12 +204,12 @@ check("SASL plain_test accepts the right password", sasl.profile.plain_test(sasl
 check("SASL plain_test rejects a wrong password", sasl.profile.plain_test(sasl, "admin", "wrong", "issabel") == false);
 check("SASL offers only plain_test (no stored password exposed)", sasl.profile.plain == nil);
 
--- Prosody lowercases the SASL username before calling the provider
+-- Prosody pasa a minúsculas el nombre de usuario SASL antes de llamar al proveedor
 check("mixed-case Issabel login matches its lowercased JID", provider.test_password("operator1", "se:cret") == true);
 check("logins differing only in case are ambiguous and refused", provider.test_password("twin", "se:cret") == nil
 	and provider.test_password("twin", "other") == nil);
 
--- password_hash (PBKDF2-HMAC-SHA256): when set, it is the only credential
+-- password_hash (PBKDF2-HMAC-SHA256): cuando está definido, es la única credencial
 check("hashed user: correct password authenticates", provider.test_password("hashed", "se:cret") == true);
 check("hashed user: wrong password is rejected", provider.test_password("hashed", "wrong") == nil);
 check("hashed user: stored password_hash is not accepted as the password",
@@ -232,7 +232,7 @@ check("malformed salt is refused without md5 fallback", provider.test_password("
 check("short derived key is refused without md5 fallback", provider.test_password("short.dk", "se:cret") == nil);
 check("unknown hash algorithm is refused without md5 fallback", provider.test_password("other.alg", "se:cret") == nil);
 
--- acl.db from before the password_hash column: md5-only query
+-- acl.db anterior a la columna password_hash: consulta solo de md5
 old_schema = true;
 local before_sql = #log.sql;
 check("old schema: legacy md5 login still works", provider.test_password("admin", "se:cret") == true);

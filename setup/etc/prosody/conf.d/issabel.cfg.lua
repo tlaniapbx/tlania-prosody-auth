@@ -1,17 +1,17 @@
--- Installed by issabel-prosody-auth (Prosody 13).
--- Prosody evaluates every conf.d file starting in the global section.
+-- Instalado por issabel-prosody-auth (Prosody 13).
+-- Prosody evalúa cada archivo de conf.d empezando en la sección global.
 
--- mod_auth_issabel lives outside the arch-specific Prosody module dir.
+-- mod_auth_issabel vive fuera del directorio de módulos de Prosody específico de la arquitectura.
 plugin_paths = { "/usr/share/issabel/prosody/modules" }
 
 VirtualHost "issabel"
-	-- Issabel web users (acl_user in /var/www/db/acl.db), read-only.
+	-- Usuarios web de Issabel (acl_user en /var/www/db/acl.db), solo lectura.
 	authentication = "issabel"
-	-- Added to the global modules_enabled list for this host only.
+	-- Se agrega a la lista global modules_enabled solo para este host.
 	modules_enabled = { "groups", "websocket" }
-	-- Shared roster written by /usr/share/issabel/privileged/prosodygroup.
+	-- Roster compartido escrito por /usr/share/issabel/privileged/prosodygroup.
 	groups_file = "/etc/prosody/sharedgroups.txt"
-	-- Self-signed certificate created by the package if none exists.
+	-- Certificado autofirmado creado por el paquete si no existe ninguno.
 	ssl = {
 		certificate = "/etc/pki/prosody/issabel.crt";
 		key = "/etc/pki/prosody/issabel.key";

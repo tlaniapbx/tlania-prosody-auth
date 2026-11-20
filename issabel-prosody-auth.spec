@@ -14,9 +14,9 @@ BuildArch: noarch
 AutoReqProv: no
 
 Requires: prosody >= 13.0
-# mod_auth_issabel reads acl.db through lua-dbi (SQLite3 driver).
+# mod_auth_issabel lee acl.db mediante lua-dbi (driver SQLite3).
 Requires: lua-dbi
-# prosodygroup privileged helper (PDO SQLite, proc_open).
+# helper privilegiado prosodygroup (PDO SQLite, proc_open).
 Requires: php-cli
 Requires: php-pdo
 Requires(post): prosody
@@ -49,14 +49,14 @@ install -D -m 0644 setup/etc/prosody/conf.d/websocket.cfg.lua \
 touch %{buildroot}%{_sysconfdir}/prosody/sharedgroups.txt
 
 %post
-# Prosody's distro config normally includes conf.d already; add the include
-# only when it is missing (idempotent, no other edit of prosody.cfg.lua).
+# La configuración de distro de Prosody normalmente ya incluye conf.d; agregar el include
+# solo cuando falta (idempotente, sin otra edición de prosody.cfg.lua).
 cfg=%{_sysconfdir}/prosody/prosody.cfg.lua
 if [ -f "$cfg" ] && ! grep -Eq '^[[:space:]]*Include[[:space:]]*\(?[[:space:]]*["'"'"'](%{_sysconfdir}/prosody/)?conf\.d/\*\.cfg\.lua' "$cfg"; then
     printf '\n-- Added by issabel-prosody-auth\nInclude "conf.d/*.cfg.lua"\n' >> "$cfg"
 fi
 
-# Self-signed certificate for the "issabel" host; never overwrite one.
+# Certificado autofirmado para el host "issabel"; nunca sobrescribir uno.
 crt=%{_sysconfdir}/pki/prosody/issabel.crt
 key=%{_sysconfdir}/pki/prosody/issabel.key
 if [ ! -e "$crt" ] && [ ! -e "$key" ]; then
@@ -73,8 +73,8 @@ if [ ! -e "$crt" ] && [ ! -e "$key" ]; then
     fi
 fi
 
-# Shared roster from the Issabel users (keeps an existing file if acl.db
-# cannot be read), then restart Prosody to load plugin_paths and the host.
+# Roster compartido desde los usuarios de Issabel (conserva un archivo existente si acl.db
+# no se puede leer), luego reiniciar Prosody para cargar plugin_paths y el host.
 %{_datadir}/issabel/privileged/prosodygroup || :
 if [ ! -e %{_sysconfdir}/prosody/sharedgroups.txt ]; then
     printf '[Issabel]\n' > %{_sysconfdir}/prosody/sharedgroups.txt
@@ -82,8 +82,8 @@ if [ ! -e %{_sysconfdir}/prosody/sharedgroups.txt ]; then
     chmod 0640 %{_sysconfdir}/prosody/sharedgroups.txt
 fi
 if [ $1 -eq 1 ]; then
-    # First install: Prosody is not enabled by its own package; XMPP is part
-    # of Issabel, so enable it (and start it when systemd is running).
+    # Primera instalación: Prosody no se habilita por su propio paquete; XMPP es parte
+    # de Issabel, así que habilitarlo (e iniciarlo cuando systemd está en ejecución).
     if [ -d /run/systemd/system ]; then
         systemctl enable --now prosody.service >/dev/null 2>&1 || :
     else
