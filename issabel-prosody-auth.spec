@@ -106,20 +106,20 @@ systemctl try-restart prosody.service >/dev/null 2>&1 || :
 %ghost %attr(0640, root, prosody) %{_sysconfdir}/prosody/sharedgroups.txt
 
 %changelog
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 1.0-6
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-6
 - mod_auth_issabel verifies acl_user.password_hash
   (pbkdf2_sha256$iterations$salt$hex, PBKDF2-HMAC-SHA256, 10000 to
   10000000 iterations, constant-time compare); when it is set the MD5 is
   ignored. Users without it still log in with the legacy md5_password, and
   an acl.db without the column is read with the MD5-only query.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.0-5
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-5
 - Enable prosody.service on first install; WebSocket HTTPS uses the
   package's issabel.crt/key through https_ssl (Prosody 13 ignored
   https_certificate); group reload checks prosodyctl output (exit 0 on
   zero hosts); logins matched case-insensitively, ambiguous ones refused.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 1.0-4
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-4
 - Port to AlmaLinux 10 with Prosody 13 and Lua 5.4: new mod_auth_issabel
   (lua-dbi, read-only acl.db, prepared statements, MD5 of the password
   compared in constant time, no pass-the-hash) replaces mod_auth_external
