@@ -5,6 +5,8 @@
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# Lua 5.4 compiler: luac5.4 on Debian/Arch, plain luac on EL10 (lua is 5.4 there)
+LUAC=$(command -v luac5.4 || command -v luac || echo luac5.4)
 SPEC=$REPO/issabel-prosody-auth.spec
 CONF=$REPO/setup/etc/prosody/conf.d
 MODULE=$REPO/setup/usr/share/issabel/prosody/modules/mod_auth_issabel.lua
@@ -68,7 +70,7 @@ check "%changelog: has an entry for this release" \
 
 # --- config snippets ---
 for f in "$CONF"/*.cfg.lua; do
-    check "config: Lua syntax ${f#"$REPO"/}" luac5.4 -p "$f"
+    check "config: Lua syntax ${f#"$REPO"/}" "$LUAC" -p "$f"
 done
 check "config: issabel host uses mod_auth_issabel" grep -Eq '^[[:space:]]*authentication = "issabel"' "$CONF/issabel.cfg.lua"
 check "config: plugin_paths points at the noarch module dir" \
@@ -81,7 +83,7 @@ refute "config: no global authentication override" \
     awk '/^VirtualHost/{exit 1} /^[[:space:]]*authentication/{found=1} END{exit !found}' "$CONF/issabel.cfg.lua"
 
 # --- Lua module ---
-check "module: Lua 5.4 syntax" luac5.4 -p "$MODULE"
+check "module: Lua 5.4 syntax" "$LUAC" -p "$MODULE"
 check "module: registers an auth provider" grep -q 'module:provides("auth", provider)' "$MODULE"
 refute "module: no lpty/lpc/os.execute/io.popen" grep -Eq 'lpty|lpc|os\.execute|io\.popen' "$MODULE"
 refute "module: no string-built SQL" grep -Eq '\.\.[[:space:]]*username|username[[:space:]]*\.\.' "$MODULE"
