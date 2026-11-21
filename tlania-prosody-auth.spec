@@ -3,7 +3,7 @@
 Summary: Tlania authentication and shared roster for the Prosody XMPP server
 Name: tlania-prosody-auth
 Version: 1.0
-Release: 7
+Release: 8
 License: GPL-3.0-or-later
 Source0: tlania-%{modname}-%{version}.tar.gz
 Group: System/Administration
@@ -24,6 +24,9 @@ Requires(post): php-pdo
 Requires(post): openssl
 Requires(post): systemd
 Requires(postun): systemd
+# D5: upgrade path from the package of the old name (same version line)
+Obsoletes: issabel-prosody-auth < 1.0-8
+Provides: issabel-prosody-auth = %{version}-%{release}
 
 %description
 Authenticates Prosody (XMPP) users of the "tlania" virtual host against the
@@ -105,6 +108,9 @@ systemctl try-restart prosody.service >/dev/null 2>&1 || :
 %ghost %attr(0640, root, prosody) %{_sysconfdir}/prosody/sharedgroups.txt
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-8
+- Renamed from issabel-prosody-auth; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-7
 - Packager line removed (it pointed to info@issabel.org).
 - License tag in SPDX form (GPL-3.0-or-later), matching the license texts and source headers (license text file added).
