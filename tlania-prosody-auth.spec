@@ -109,7 +109,7 @@ systemctl try-restart prosody.service >/dev/null 2>&1 || :
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-8
-- Renamed from issabel-prosody-auth; part of Tlania 1.0.
+- Renamed from issabel-prosody-auth; part of Tlania 0.1.0 alpha.
 
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-7
 - Packager line removed (it pointed to info@issabel.org).
