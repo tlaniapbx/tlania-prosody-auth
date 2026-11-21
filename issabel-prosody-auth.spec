@@ -4,7 +4,7 @@ Summary: Issabel authentication and shared roster for the Prosody XMPP server
 Name: issabel-prosody-auth
 Version: 1.0
 Release: 7
-License: GPL
+License: GPL-3.0-or-later
 Source0: issabel-%{modname}-%{version}.tar.gz
 Group: System/Administration
 Vendor: Issabel Foundation
@@ -107,6 +107,7 @@ systemctl try-restart prosody.service >/dev/null 2>&1 || :
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-7
 - Packager line removed (it pointed to info@issabel.org).
+- License tag in SPDX form (GPL-3.0-or-later), matching the license texts and source headers (license text file added).
 
 * Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-6
 - mod_auth_issabel verifies acl_user.password_hash
