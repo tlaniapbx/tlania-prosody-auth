@@ -3,12 +3,11 @@
 Summary: Issabel authentication and shared roster for the Prosody XMPP server
 Name: issabel-prosody-auth
 Version: 1.0
-Release: 6
+Release: 7
 License: GPL
 Source0: issabel-%{modname}-%{version}.tar.gz
 Group: System/Administration
 Vendor: Issabel Foundation
-Packager: info@issabel.org
 BuildArch: noarch
 
 AutoReqProv: no
@@ -106,6 +105,9 @@ systemctl try-restart prosody.service >/dev/null 2>&1 || :
 %ghost %attr(0640, root, prosody) %{_sysconfdir}/prosody/sharedgroups.txt
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-7
+- Packager line removed (it pointed to info@issabel.org).
+
 * Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 1.0-6
 - mod_auth_issabel verifies acl_user.password_hash
   (pbkdf2_sha256$iterations$salt$hex, PBKDF2-HMAC-SHA256, 10000 to
