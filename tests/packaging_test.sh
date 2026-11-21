@@ -1,5 +1,5 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de issabel-prosody-auth en EL10 (AlmaLinux 10,
+# Comprobaciones estáticas de empaquetado de tlania-prosody-auth en EL10 (AlmaLinux 10,
 # Prosody 13 de EPEL 10, Lua 5.4, PHP 8.5).
 # Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
 set -u
@@ -7,10 +7,10 @@ set -u
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # Compilador de Lua 5.4: luac5.4 en Debian/Arch, luac simple en EL10 (allí lua es 5.4)
 LUAC=$(command -v luac5.4 || command -v luac || echo luac5.4)
-SPEC=$REPO/issabel-prosody-auth.spec
+SPEC=$REPO/tlania-prosody-auth.spec
 CONF=$REPO/setup/etc/prosody/conf.d
-MODULE=$REPO/setup/usr/share/issabel/prosody/modules/mod_auth_issabel.lua
-HELPER=$REPO/setup/usr/share/issabel/privileged/prosodygroup
+MODULE=$REPO/setup/usr/share/tlania/prosody/modules/mod_auth_tlania.lua
+HELPER=$REPO/setup/usr/share/tlania/privileged/prosodygroup
 
 fails=0
 pass() { echo "PASS: $*"; }
@@ -35,7 +35,7 @@ refute "spec: no file requires on /bin or /sbin" grep -Eq '^Requires(\([a-z,]+\)
 check "spec: noarch" grep -Eq '^BuildArch:[[:space:]]*noarch' <<<"$BODY"
 refute "spec: no hard-coded /usr/lib64 (noarch)" grep -Eq '/usr/lib64|%\{_libdir\}' <<<"$BODY"
 check "spec: module installed in the noarch plugin dir" \
-    grep -q '%{_datadir}/issabel/prosody/modules/mod_auth_issabel.lua' <<<"$BODY"
+    grep -q '%{_datadir}/tlania/prosody/modules/mod_auth_tlania.lua' <<<"$BODY"
 refute "spec: no mod_auth_external" grep -q 'mod_auth_external' <<<"$BODY"
 
 # --- spec: scriptlets ---
@@ -53,14 +53,14 @@ check "spec: certificate key created with umask 077" grep -q 'umask 077 && opens
 check "spec: %post restarts prosody with try-restart" grep -q 'systemctl try-restart prosody.service' <<<"$SCRIPTS"
 check "spec: %post enables prosody on first install" grep -q 'systemctl enable --now prosody.service' <<<"$SCRIPTS"
 check "conf.d: WebSocket HTTPS through https_ssl with the package certificate" \
-    grep -q 'certificate = "/etc/pki/prosody/issabel.crt"' "$REPO/setup/etc/prosody/conf.d/websocket.cfg.lua"
+    grep -q 'certificate = "/etc/pki/prosody/tlania.crt"' "$REPO/setup/etc/prosody/conf.d/websocket.cfg.lua"
 refute "conf.d: no https_certificate (ignored by Prosody 13)" grep -q '^https_certificate' "$REPO/setup/etc/prosody/conf.d/websocket.cfg.lua"
 check "spec: %post builds the shared roster" grep -q 'privileged/prosodygroup' <<<"$SCRIPTS"
 
 # --- spec: %files ---
 check "%files: root-owned by default" grep -Eq '^%defattr\(-, *root, *root' <<<"$FILES"
 check "%files: conf.d snippets are noreplace config" \
-    grep -Eq '^%config\(noreplace\) %\{_sysconfdir\}/prosody/conf.d/issabel.cfg.lua' <<<"$FILES"
+    grep -Eq '^%config\(noreplace\) %\{_sysconfdir\}/prosody/conf.d/tlania.cfg.lua' <<<"$FILES"
 check "%files: generated roster is %ghost" grep -Eq '^%ghost .*sharedgroups.txt' <<<"$FILES"
 refute "%files: no globs" grep -Eq '\*' <<<"$FILES"
 refute "%files: does not own /etc/prosody or /etc/pki/prosody" \
@@ -72,15 +72,15 @@ check "%changelog: has an entry for this release" \
 for f in "$CONF"/*.cfg.lua; do
     check "config: Lua syntax ${f#"$REPO"/}" "$LUAC" -p "$f"
 done
-check "config: issabel host uses mod_auth_issabel" grep -Eq '^[[:space:]]*authentication = "issabel"' "$CONF/issabel.cfg.lua"
+check "config: tlania host uses mod_auth_tlania" grep -Eq '^[[:space:]]*authentication = "tlania"' "$CONF/tlania.cfg.lua"
 check "config: plugin_paths points at the noarch module dir" \
-    grep -q 'plugin_paths = { "/usr/share/issabel/prosody/modules" }' "$CONF/issabel.cfg.lua"
+    grep -q 'plugin_paths = { "/usr/share/tlania/prosody/modules" }' "$CONF/tlania.cfg.lua"
 check "config: plugin_paths is set before any VirtualHost (global)" \
-    awk '/^VirtualHost/{exit 1} /^plugin_paths/{found=1} END{exit !found}' "$CONF/issabel.cfg.lua"
+    awk '/^VirtualHost/{exit 1} /^plugin_paths/{found=1} END{exit !found}' "$CONF/tlania.cfg.lua"
 refute "config: no external auth" grep -Rq 'external_auth' "$CONF"
 refute "config: no deprecated cross_domain_websocket option" grep -Rq '^[^-]*cross_domain_websocket' "$CONF"
 refute "config: no global authentication override" \
-    awk '/^VirtualHost/{exit 1} /^[[:space:]]*authentication/{found=1} END{exit !found}' "$CONF/issabel.cfg.lua"
+    awk '/^VirtualHost/{exit 1} /^[[:space:]]*authentication/{found=1} END{exit !found}' "$CONF/tlania.cfg.lua"
 
 # --- módulo Lua ---
 check "module: Lua 5.4 syntax" "$LUAC" -p "$MODULE"

@@ -13,17 +13,17 @@ Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.a
 Prosody-auth
 ----
 
-Autenticación y lista de contactos compartida de Issabel para el servidor XMPP Prosody: los
-usuarios web de Issabel inician sesión en el dominio XMPP `issabel` con su misma clave y se ven
-entre sí en el grupo compartido `Issabel`.
+Autenticación y lista de contactos compartida de Tlania para el servidor XMPP Prosody: los
+usuarios web de Tlania inician sesión en el dominio XMPP `tlania` con su misma clave y se ven
+entre sí en el grupo compartido `Tlania`.
 
 Modernización (rama `modernization`)
 ----
 
 Este fork porta el paquete a **AlmaLinux 10 + Prosody 13 (EPEL 10) + Lua 5.4 + PHP 8.5**,
-junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `pbx` y `system`.
+junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx` y `system`.
 
-- **Autenticación:** el nuevo módulo `mod_auth_issabel` (API de Prosody 13) reemplaza a
+- **Autenticación:** el nuevo módulo `mod_auth_tlania` (API de Prosody 13) reemplaza a
   `mod_auth_external` y al script Perl, que necesitaban `lua-lpty` (no existe en EL10). Lee
   `acl_user` de `/var/www/db/acl.db` en modo solo lectura con `lua-dbi` (SQLite3) y consultas
   preparadas y verifica `password_hash` (PBKDF2-HMAC-SHA256 con sal,
@@ -32,22 +32,22 @@ junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `p
   el siguiente ingreso web. Compara en tiempo constante y nunca acepta un hash guardado como
   clave. Las claves con `:` funcionan. Las
   cuentas y claves se administran solo desde la interfaz web.
-- **Configuración:** `conf.d/issabel.cfg.lua` define el host `issabel` (autenticación, grupos,
-  websocket y certificado) y agrega `/usr/share/issabel/prosody/modules` a `plugin_paths`, por
+- **Configuración:** `conf.d/tlania.cfg.lua` define el host `tlania` (autenticación, grupos,
+  websocket y certificado) y agrega `/usr/share/tlania/prosody/modules` a `plugin_paths`, por
   lo que el paquete sigue siendo `noarch`. Ya no se edita `prosody.cfg.lua` con `sed`; solo se
   agrega `Include "conf.d/*.cfg.lua"` si falta. `websocket.cfg.lua` publica HTTPS en el puerto
   5281 con `/etc/asterisk/keys/asterisk.pem`.
 - **Grupo compartido:** el helper privilegiado `prosodygroup` (lo llama el framework con
-  `issabel-helper prosodygroup` al crear o borrar usuarios) no acepta argumentos, reescribe
+  `tlania-helper prosodygroup` al crear o borrar usuarios) no acepta argumentos, reescribe
   `/etc/prosody/sharedgroups.txt` de forma atómica solo con nombres válidos y recarga
-  `mod_groups` con `prosodyctl shell module reload groups issabel` (sin `mod_admin_telnet` ni
+  `mod_groups` con `prosodyctl shell module reload groups tlania` (sin `mod_admin_telnet` ni
   `nc`); si falla, reinicia Prosody con `systemctl try-restart`.
-- **Certificado:** si no existen `/etc/pki/prosody/issabel.crt` ni `.key`, el `%post` crea uno
+- **Certificado:** si no existen `/etc/pki/prosody/tlania.crt` ni `.key`, el `%post` crea uno
   autofirmado con `openssl`; nunca sobrescribe uno existente.
 - **Dependencias:** `prosody >= 13.0`, `lua-dbi`, `php-cli`, `php-pdo`; sin Perl, `nmap-ncat`
   ni `lua-lpty`.
 
-**Pruebas:** `lua5.4 tests/mod_auth_issabel_test.lua`, `php tests/prosodygroup_test.php` y
+**Pruebas:** `lua5.4 tests/mod_auth_tlania_test.lua`, `php tests/prosodygroup_test.php` y
 `bash tests/packaging_test.sh`.
 
 

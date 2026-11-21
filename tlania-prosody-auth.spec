@@ -1,19 +1,19 @@
 %define modname prosody-auth
 
-Summary: Issabel authentication and shared roster for the Prosody XMPP server
-Name: issabel-prosody-auth
+Summary: Tlania authentication and shared roster for the Prosody XMPP server
+Name: tlania-prosody-auth
 Version: 1.0
 Release: 7
 License: GPL-3.0-or-later
-Source0: issabel-%{modname}-%{version}.tar.gz
+Source0: tlania-%{modname}-%{version}.tar.gz
 Group: System/Administration
-Vendor: Issabel Foundation
+Vendor: Tlania
 BuildArch: noarch
 
 AutoReqProv: no
 
 Requires: prosody >= 13.0
-# mod_auth_issabel lee acl.db mediante lua-dbi (driver SQLite3).
+# mod_auth_tlania lee acl.db mediante lua-dbi (driver SQLite3).
 Requires: lua-dbi
 # helper privilegiado prosodygroup (PDO SQLite, proc_open).
 Requires: php-cli
@@ -26,8 +26,8 @@ Requires(post): systemd
 Requires(postun): systemd
 
 %description
-Authenticates Prosody (XMPP) users of the "issabel" virtual host against the
-Issabel web users (acl.db) and publishes them as a shared roster group.
+Authenticates Prosody (XMPP) users of the "tlania" virtual host against the
+Tlania web users (acl.db) and publishes them as a shared roster group.
 
 %prep
 %setup -c -q
@@ -36,13 +36,13 @@ Issabel web users (acl.db) and publishes them as a shared roster group.
 
 %install
 rm -rf %{buildroot}
-cd issabel-%{modname}-%{version}
-install -D -m 0644 setup/usr/share/issabel/prosody/modules/mod_auth_issabel.lua \
-    %{buildroot}%{_datadir}/issabel/prosody/modules/mod_auth_issabel.lua
-install -D -m 0755 setup/usr/share/issabel/privileged/prosodygroup \
-    %{buildroot}%{_datadir}/issabel/privileged/prosodygroup
-install -D -m 0644 setup/etc/prosody/conf.d/issabel.cfg.lua \
-    %{buildroot}%{_sysconfdir}/prosody/conf.d/issabel.cfg.lua
+cd tlania-%{modname}-%{version}
+install -D -m 0644 setup/usr/share/tlania/prosody/modules/mod_auth_tlania.lua \
+    %{buildroot}%{_datadir}/tlania/prosody/modules/mod_auth_tlania.lua
+install -D -m 0755 setup/usr/share/tlania/privileged/prosodygroup \
+    %{buildroot}%{_datadir}/tlania/privileged/prosodygroup
+install -D -m 0644 setup/etc/prosody/conf.d/tlania.cfg.lua \
+    %{buildroot}%{_sysconfdir}/prosody/conf.d/tlania.cfg.lua
 install -D -m 0644 setup/etc/prosody/conf.d/websocket.cfg.lua \
     %{buildroot}%{_sysconfdir}/prosody/conf.d/websocket.cfg.lua
 touch %{buildroot}%{_sysconfdir}/prosody/sharedgroups.txt
@@ -52,37 +52,37 @@ touch %{buildroot}%{_sysconfdir}/prosody/sharedgroups.txt
 # solo cuando falta (idempotente, sin otra edición de prosody.cfg.lua).
 cfg=%{_sysconfdir}/prosody/prosody.cfg.lua
 if [ -f "$cfg" ] && ! grep -Eq '^[[:space:]]*Include[[:space:]]*\(?[[:space:]]*["'"'"'](%{_sysconfdir}/prosody/)?conf\.d/\*\.cfg\.lua' "$cfg"; then
-    printf '\n-- Added by issabel-prosody-auth\nInclude "conf.d/*.cfg.lua"\n' >> "$cfg"
+    printf '\n-- Added by tlania-prosody-auth\nInclude "conf.d/*.cfg.lua"\n' >> "$cfg"
 fi
 
-# Certificado autofirmado para el host "issabel"; nunca sobrescribir uno.
-crt=%{_sysconfdir}/pki/prosody/issabel.crt
-key=%{_sysconfdir}/pki/prosody/issabel.key
+# Certificado autofirmado para el host "tlania"; nunca sobrescribir uno.
+crt=%{_sysconfdir}/pki/prosody/tlania.crt
+key=%{_sysconfdir}/pki/prosody/tlania.key
 if [ ! -e "$crt" ] && [ ! -e "$key" ]; then
     mkdir -p %{_sysconfdir}/pki/prosody
     if ( umask 077 && openssl req -x509 -newkey rsa:3072 -nodes -days 3650 \
-            -subj "/CN=issabel" -addext "subjectAltName=DNS:issabel" \
+            -subj "/CN=tlania" -addext "subjectAltName=DNS:tlania" \
             -keyout "$key" -out "$crt" ) >/dev/null 2>&1; then
         chgrp prosody "$crt" "$key"
         chmod 0640 "$key"
         chmod 0644 "$crt"
     else
         rm -f "$crt" "$key"
-        echo "issabel-prosody-auth: could not create $crt" >&2
+        echo "tlania-prosody-auth: could not create $crt" >&2
     fi
 fi
 
-# Roster compartido desde los usuarios de Issabel (conserva un archivo existente si acl.db
+# Roster compartido desde los usuarios de Tlania (conserva un archivo existente si acl.db
 # no se puede leer), luego reiniciar Prosody para cargar plugin_paths y el host.
-%{_datadir}/issabel/privileged/prosodygroup || :
+%{_datadir}/tlania/privileged/prosodygroup || :
 if [ ! -e %{_sysconfdir}/prosody/sharedgroups.txt ]; then
-    printf '[Issabel]\n' > %{_sysconfdir}/prosody/sharedgroups.txt
+    printf '[Tlania]\n' > %{_sysconfdir}/prosody/sharedgroups.txt
     chgrp prosody %{_sysconfdir}/prosody/sharedgroups.txt
     chmod 0640 %{_sysconfdir}/prosody/sharedgroups.txt
 fi
 if [ $1 -eq 1 ]; then
     # Primera instalación: Prosody no se habilita por su propio paquete; XMPP es parte
-    # de Issabel, así que habilitarlo (e iniciarlo cuando systemd está en ejecución).
+    # de Tlania, así que habilitarlo (e iniciarlo cuando systemd está en ejecución).
     if [ -d /run/systemd/system ]; then
         systemctl enable --now prosody.service >/dev/null 2>&1 || :
     else
@@ -96,11 +96,11 @@ systemctl try-restart prosody.service >/dev/null 2>&1 || :
 
 %files
 %defattr(-, root, root, -)
-%dir %{_datadir}/issabel/prosody
-%dir %{_datadir}/issabel/prosody/modules
-%{_datadir}/issabel/prosody/modules/mod_auth_issabel.lua
-%{_datadir}/issabel/privileged/prosodygroup
-%config(noreplace) %{_sysconfdir}/prosody/conf.d/issabel.cfg.lua
+%dir %{_datadir}/tlania/prosody
+%dir %{_datadir}/tlania/prosody/modules
+%{_datadir}/tlania/prosody/modules/mod_auth_tlania.lua
+%{_datadir}/tlania/privileged/prosodygroup
+%config(noreplace) %{_sysconfdir}/prosody/conf.d/tlania.cfg.lua
 %config(noreplace) %{_sysconfdir}/prosody/conf.d/websocket.cfg.lua
 %ghost %attr(0640, root, prosody) %{_sysconfdir}/prosody/sharedgroups.txt
 

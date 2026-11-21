@@ -24,20 +24,20 @@
 */
 
 /*
- * Helper privilegiado (se ejecuta como root mediante issabel-helper): reescribe el
+ * Helper privilegiado (se ejecuta como root mediante tlania-helper): reescribe el
  * roster compartido de Prosody /etc/prosody/sharedgroups.txt a partir de los usuarios
- * web de Issabel y recarga mod_groups en el host "issabel".
+ * web de Tlania y recarga mod_groups en el host "tlania".
  *
- * Uso: issabel-helper prosodygroup        (no recibe argumentos)
+ * Uso: tlania-helper prosodygroup        (no recibe argumentos)
  *
  * acl.db se abre en solo lectura; los nombres de usuario se verifican contra la misma
- * lista de permitidos que mod_auth_issabel; el archivo se reemplaza atómicamente; Prosody
+ * lista de permitidos que mod_auth_tlania; el archivo se reemplaza atómicamente; Prosody
  * se controla mediante "prosodyctl shell" con un arreglo argv (sin shell).
  */
 
 const PROSODY_ACL_DB      = '/var/www/db/acl.db';
 const PROSODY_GROUPS_FILE = '/etc/prosody/sharedgroups.txt';
-const PROSODY_HOST        = 'issabel';
+const PROSODY_HOST        = 'tlania';
 const PROSODY_USER_REGEX  = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z/';
 
 function prosody_valid_user($name)
@@ -75,7 +75,7 @@ function prosody_read_users($dbPath)
 
 function prosody_build_groups(array $names, $host = PROSODY_HOST)
 {
-    $content = "[Issabel]\n";
+    $content = "[Tlania]\n";
     foreach ($names as $name) {
         if (prosody_valid_user($name)) $content .= $name.'@'.$host."\n";
     }
@@ -131,7 +131,7 @@ function prosody_reload_groups($run = 'prosody_run')
     if ($run(array('/usr/bin/systemctl', '--quiet', 'is-active', 'prosody.service')) !== 0) {
         return TRUE;    // No está en ejecución: el siguiente inicio lee el archivo nuevo.
     }
-    // prosodyctl shell module reload groups issabel -> module:reload("groups", "issabel")
+    // prosodyctl shell module reload groups tlania -> module:reload("groups", "tlania")
     $r = $run(array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', PROSODY_HOST), TRUE);
     if (is_array($r) && prosody_reload_succeeded($r[0], $r[1])) {
         return TRUE;

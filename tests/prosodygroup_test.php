@@ -12,7 +12,7 @@ register_shutdown_function(function () {
         exit(1);
     }
 });
-$helper = __DIR__.'/../setup/usr/share/issabel/privileged/prosodygroup';
+$helper = __DIR__.'/../setup/usr/share/tlania/privileged/prosodygroup';
 ob_start();                 // descartar la línea shebang del script incluido
 require $helper;
 ob_end_clean();
@@ -28,7 +28,7 @@ function check($desc, $cond)
 $scratch = sys_get_temp_dir().'/prosodygroup_test.'.getmypid();
 mkdir($scratch, 0700);
 
-// --- lista de permitidos de nombres de usuario (igual que mod_auth_issabel) ---
+// --- lista de permitidos de nombres de usuario (igual que mod_auth_tlania) ---
 foreach (array('admin', 'john.doe', 'user_1', 'a-b', str_repeat('a', 64)) as $ok) {
     check("valid user name '$ok'", prosody_valid_user($ok));
 }
@@ -52,15 +52,15 @@ file_put_contents("$scratch/broken.db", 'not a database');
 check('read_users: unreadable database is an error (NULL)', @prosody_read_users("$scratch/broken.db") === NULL);
 
 // --- archivo de grupos ---
-check('build_groups writes the [Issabel] group with user@issabel lines',
-    prosody_build_groups(array('admin', 'john.doe')) === "[Issabel]\nadmin@issabel\njohn.doe@issabel\n");
+check('build_groups writes the [Tlania] group with user@tlania lines',
+    prosody_build_groups(array('admin', 'john.doe')) === "[Tlania]\nadmin@tlania\njohn.doe@tlania\n");
 check('build_groups never writes an invalid name',
-    prosody_build_groups(array("x\n[Other]")) === "[Issabel]\n");
+    prosody_build_groups(array("x\n[Other]")) === "[Tlania]\n");
 
 $target = "$scratch/sharedgroups.txt";
 file_put_contents($target, "old\n");
-check('write_atomic replaces the file', prosody_write_atomic($target, "[Issabel]\n") === TRUE
-    && file_get_contents($target) === "[Issabel]\n");
+check('write_atomic replaces the file', prosody_write_atomic($target, "[Tlania]\n") === TRUE
+    && file_get_contents($target) === "[Tlania]\n");
 check('write_atomic sets mode 0640', (fileperms($target) & 0777) === 0640);
 check('write_atomic leaves no temporary file', count(glob("$scratch/.sharedgroups.*")) === 0);
 check('write_atomic refuses a missing directory (no system temp fallback)',
@@ -79,9 +79,9 @@ function fake_runner(array $codes)
 $run = fake_runner(array(3));
 check('reload: prosody not running -> nothing else is run', prosody_reload_groups($run) === TRUE
     && $GLOBALS['calls'] === array(array('/usr/bin/systemctl', '--quiet', 'is-active', 'prosody.service')));
-$run = fake_runner(array(0, array(0, "Reloaded on issabel\n")));
-check('reload: prosodyctl shell module reload groups issabel', prosody_reload_groups($run) === TRUE
-    && $GLOBALS['calls'][1] === array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', 'issabel')
+$run = fake_runner(array(0, array(0, "Reloaded on tlania\n")));
+check('reload: prosodyctl shell module reload groups tlania', prosody_reload_groups($run) === TRUE
+    && $GLOBALS['calls'][1] === array('/usr/bin/prosodyctl', 'shell', 'module', 'reload', 'groups', 'tlania')
     && count($GLOBALS['calls']) === 2);
 $run = fake_runner(array(0, array(1, ''), 0));
 check('reload: shell failure falls back to systemctl try-restart', @prosody_reload_groups($run) === TRUE

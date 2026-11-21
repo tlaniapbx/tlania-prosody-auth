@@ -1,9 +1,9 @@
--- mod_auth_issabel: proveedor de autenticación de Prosody 13 para Issabel.
+-- mod_auth_tlania: proveedor de autenticación de Prosody 13 para Tlania.
 --
--- Los usuarios y contraseñas son los usuarios web de Issabel (tabla acl_user en
+-- Los usuarios y contraseñas son los usuarios web de Tlania (tabla acl_user en
 -- /var/www/db/acl.db). La base de datos se abre en solo lectura mediante lua-dbi
 -- (controlador SQLite3) con sentencias preparadas; las cuentas y contraseñas se
--- administran en la interfaz web de Issabel, nunca desde XMPP.
+-- administran en la interfaz web de Tlania, nunca desde XMPP.
 --
 -- El framework almacena password_hash =
 --   pbkdf2_sha256$<iterations>$<salt>$<derived>
@@ -15,21 +15,21 @@
 -- Las comparaciones son de tiempo constante; ninguno de los valores almacenados se acepta nunca como
 -- contraseña.
 --
--- Habilítelo por host con:  authentication = "issabel"
+-- Habilítelo por host con:  authentication = "tlania"
 
 local new_sasl = require "util.sasl".new;
 local hashes = require "util.hashes";
 local hex = require "util.hex";
 local DBI = require "DBI";
 
-local db_path = module:get_option_string("issabel_acl_db", "/var/www/db/acl.db");
+local db_path = module:get_option_string("tlania_acl_db", "/var/www/db/acl.db");
 
 local USERNAME_MAX = 64;
 local PASSWORD_MAX = 1024;
 -- Conteos de iteraciones PBKDF2 aceptados (el framework escribe 600000).
 local PBKDF2_MIN_ITERATIONS = 10000;
 local PBKDF2_MAX_ITERATIONS = 10000000;
-local NOT_SUPPORTED = "Accounts and passwords are managed in the Issabel web interface";
+local NOT_SUPPORTED = "Accounts and passwords are managed in the Tlania web interface";
 
 -- La misma lista de permitidos que el helper prosodygroup que escribe el roster compartido.
 local function valid_username(username)
@@ -95,7 +95,7 @@ end
 
 -- Devuelve las credenciales del usuario { password_hash, md5_password }, false
 -- cuando el usuario no existe, nil ante un error. Prosody aplica nodeprep
--- (minúsculas) al nombre de usuario SASL, por lo que el login de Issabel se compara
+-- (minúsculas) al nombre de usuario SASL, por lo que el login de Tlania se compara
 -- sin distinguir mayúsculas; dos logins que solo difieren en mayúsculas son ambiguos y
 -- se rechazan. Un acl.db anterior a la columna password_hash se lee con la
 -- consulta solo de md5.
@@ -112,7 +112,7 @@ local function stored_credentials(username)
 	if not rows then return nil, err; end
 	if rows[1] == nil then return false; end
 	if rows[2] ~= nil then
-		module:log("warn", "Login %s matches several Issabel users (case), refused", username);
+		module:log("warn", "Login %s matches several Tlania users (case), refused", username);
 		return nil, "Ambiguous user";
 	end
 	return { rows[1][1], rows[1][2] };

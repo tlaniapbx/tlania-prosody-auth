@@ -1,8 +1,8 @@
--- Pruebas unitarias de mod_auth_issabel con APIs de Prosody y lua-dbi simuladas.
--- Uso: lua5.4 tests/mod_auth_issabel_test.lua   (termina con 1 ante cualquier FAIL)
+-- Pruebas unitarias de mod_auth_tlania con APIs de Prosody y lua-dbi simuladas.
+-- Uso: lua5.4 tests/mod_auth_tlania_test.lua   (termina con 1 ante cualquier FAIL)
 
 local script_dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or ".";
-local MODULE = script_dir .. "/../setup/usr/share/issabel/prosody/modules/mod_auth_issabel.lua";
+local MODULE = script_dir .. "/../setup/usr/share/tlania/prosody/modules/mod_auth_tlania.lua";
 
 -- MD5 precalculado (hex) de las contraseñas usadas más abajo.
 local MD5 = {
@@ -133,7 +133,7 @@ end
 
 local provider, provided_as;
 module = {
-	host = "issabel",
+	host = "tlania",
 	log = function () end,
 	get_option_string = function (_, _, default) return default; end,
 	provides = function (_, kind, p) provided_as, provider = kind, p; end,
@@ -199,13 +199,13 @@ check("delete_user is not supported", provider.delete_user("admin") == nil);
 check("get_password is not supported", provider.get_password("admin") == nil);
 
 local sasl = provider.get_sasl_handler();
-check("SASL handler for the module host", sasl.realm == "issabel");
-check("SASL plain_test accepts the right password", sasl.profile.plain_test(sasl, "admin", "se:cret", "issabel") == true);
-check("SASL plain_test rejects a wrong password", sasl.profile.plain_test(sasl, "admin", "wrong", "issabel") == false);
+check("SASL handler for the module host", sasl.realm == "tlania");
+check("SASL plain_test accepts the right password", sasl.profile.plain_test(sasl, "admin", "se:cret", "tlania") == true);
+check("SASL plain_test rejects a wrong password", sasl.profile.plain_test(sasl, "admin", "wrong", "tlania") == false);
 check("SASL offers only plain_test (no stored password exposed)", sasl.profile.plain == nil);
 
 -- Prosody pasa a minúsculas el nombre de usuario SASL antes de llamar al proveedor
-check("mixed-case Issabel login matches its lowercased JID", provider.test_password("operator1", "se:cret") == true);
+check("mixed-case Tlania login matches its lowercased JID", provider.test_password("operator1", "se:cret") == true);
 check("logins differing only in case are ambiguous and refused", provider.test_password("twin", "se:cret") == nil
 	and provider.test_password("twin", "other") == nil);
 
