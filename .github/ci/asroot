@@ -1,0 +1,1 @@
+tests/deb_lifecycle_test.sh   # installed state, certificate modes, remove/purge/reinstall of the built package with dpkg

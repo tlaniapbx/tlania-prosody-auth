@@ -1,2 +1,6 @@
-# tests/mod_auth_tlania_test.lua (prueba en Lua)
-lua
+# packages the tests need
+lua5.4          # tests/mod_auth_tlania_test.lua, luac5.4 in tests/packaging_test.sh
+shellcheck      # tests/packaging_test.sh (maintainer scripts of the .deb)
+php8.4-cli      # tests/prosodygroup_test.php, php -l of the helper
+php8.4-sqlite3  # tests/prosodygroup_test.php (PDO SQLite)
+sqlite3         # tests/deb_lifecycle_test.sh (acl.db fixture)

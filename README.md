@@ -51,6 +51,34 @@ junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pb
 `bash tests/packaging_test.sh`.
 
 
+Paquete Debian (Debian 13)
+----
+
+El paquete `tlania-prosody-auth` (versión `1.0.9`, continúa la numeración del RPM `1.0-8`) se
+construye desde `debian/` (formato `3.0 (native)`).
+
+Construcción (en Debian 13, desde la raíz del repositorio):
+
+```sh
+sudo apt-get build-dep ./
+dpkg-buildpackage -us -uc -b
+```
+
+Instalación: `sudo apt-get install ./tlania-prosody-auth_1.0.9_all.deb` (necesita
+`tlania-config-helpers`; trae `prosody`, `lua-dbi-sqlite3`, `php8.4-cli`, `php8.4-sqlite3` y
+`openssl`).
+
+- `/etc/prosody/conf.d/tlania.cfg.lua` y `websocket.cfg.lua` son archivos de configuración del
+  paquete; el `prosody.cfg.lua` de Debian ya incluye `conf.d/*.cfg.lua`, así que no se modifica.
+- El certificado autofirmado se crea una sola vez en las rutas de la capa de plataforma
+  (`/etc/ssl/tlania/prosody.crt` y `.key`, clave `0640 root:prosody`); nunca se regenera si
+  existe alguno de los dos y se borra solo al purgar, junto con `/etc/prosody/sharedgroups.txt`.
+- La instalación, la actualización y la desinstalación reinician Prosody (`try-restart`); el
+  paquete de Prosody habilita su propio servicio.
+- Pruebas: `bash .github/ci/deb13.sh` en un contenedor `debian:13` (construye, pasa lintian,
+  instala y ejecuta `tests/`); `tests/deb_lifecycle_test.sh` recorre instalación, borrado,
+  purga y reinstalación como root.
+
 License
 ----
 

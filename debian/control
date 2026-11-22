@@ -1,0 +1,30 @@
+Source: tlania-prosody-auth
+Section: net
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-prosody-auth
+Vcs-Browser: https://github.com/tlaniapbx/tlania-prosody-auth
+Vcs-Git: https://github.com/tlaniapbx/tlania-prosody-auth.git -b debian13
+
+Package: tlania-prosody-auth
+Architecture: all
+Depends: ${misc:Depends},
+         lua-dbi-sqlite3,
+         openssl,
+         php-cli,
+         php8.4-cli,
+         php8.4-sqlite3,
+         prosody (>= 13.0),
+         tlania-config-helpers (>= 5.0.0.10)
+Description: Tlania authentication and shared roster for the Prosody XMPP server
+ Authenticates the XMPP users of the "tlania" virtual host of Prosody
+ against the web users of Tlania (acl.db, read-only) and publishes them
+ as the shared roster group "Tlania".
+ .
+ The package adds two conf.d snippets (the "tlania" host and the
+ WebSocket HTTPS port 5281), creates a self-signed certificate for the
+ host when none exists and ships the root helper that rewrites the
+ shared roster when web users change.

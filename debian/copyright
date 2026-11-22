@@ -1,0 +1,35 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: tlania-prosody-auth
+Upstream-Contact: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Source: https://github.com/tlaniapbx/tlania-prosody-auth
+Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository.
+ License of the component (RPM License field kept): GPL-3.0-or-later. The root helper
+ prosodygroup keeps its Elastix "GPL Version 2" header: GPL-2.0-only.
+ Nothing was relicensed: every file keeps its original license and copyright header.
+ The repository bundles no third-party code (THIRD_PARTY.md).
+ Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
+ endorsed by the Debian project.
+
+Files: *
+Copyright: 2026 Evert Daniel Romero Garrido
+           Issabel Foundation and contributors
+           PaloSanto Solutions S.A.
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the
+ Free Software Foundation, either version 3 of the License, or (at your
+ option) any later version.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in the /usr/share/common-licenses/GPL-3 file.
+
+Files: setup/usr/share/tlania/privileged/prosodygroup
+Copyright: 2017 Issabel Foundation
+           PaloSanto Solutions S.A.
+License: GPL-2.0-only
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License version 2 as published
+ by the Free Software Foundation.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 2 can be found in the /usr/share/common-licenses/GPL-2 file.

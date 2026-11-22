@@ -1,0 +1,35 @@
+#!/bin/sh
+# postrm of tlania-prosody-auth (R4, D40). remove keeps the certificate, the key and the
+# shared roster, and restarts Prosody so that it stops using the removed module. purge
+# deletes only what this package generated: the self-signed certificate and key at the
+# platform-layer paths and /etc/prosody/sharedgroups.txt (dpkg already deleted the two
+# conf.d conffiles). Nothing else is assumed installed here (R4): literal paths and unit.
+set -e
+
+restart_prosody() {
+    if command -v deb-systemd-invoke >/dev/null; then
+        deb-systemd-invoke try-restart prosody.service >/dev/null 2>&1 || true
+    fi
+}
+
+case "$1" in
+    remove)
+        restart_prosody
+        ;;
+    purge)
+        rm -f /etc/ssl/tlania/prosody.key /etc/ssl/tlania/prosody.crt \
+              /etc/prosody/sharedgroups.txt /etc/prosody/sharedgroups.txt.tlania-new
+        rmdir /etc/ssl/tlania 2>/dev/null || true
+        restart_prosody
+        ;;
+    upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

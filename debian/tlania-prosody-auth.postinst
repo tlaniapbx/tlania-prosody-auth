@@ -1,0 +1,63 @@
+#!/bin/sh
+# postinst of tlania-prosody-auth (R4, R6, R8; T15.4f). Nothing here edits a file of another
+# package: the stock prosody.cfg.lua of trixie already has Include "conf.d/*.cfg.lua", so the
+# two conf.d snippets of this package are loaded as shipped. prosody.service is enabled and
+# started by the prosody package; this script only try-restarts it.
+# Certificate (risk item 2): created once at the platform-layer paths when neither the
+# certificate nor the key exists, key 0640 root:prosody, never regenerated; purge deletes it.
+set -e
+
+case "$1" in
+    configure)
+        # shellcheck source=/dev/null
+        . /usr/share/tlania/platform.sh
+        crt=$(platform_get file.prosody_cert)
+        key=$(platform_get file.prosody_key)
+        unit=$(platform_get unit.prosody)
+
+        if [ ! -e "$crt" ] && [ ! -e "$key" ]; then
+            install -d -m 0755 "$(dirname "$crt")" "$(dirname "$key")"
+            # the key is never readable by others, not even while openssl writes it
+            if ( umask 077 && openssl req -x509 -newkey rsa:3072 -nodes -days 3650 \
+                    -subj "/CN=tlania" -addext "subjectAltName=DNS:tlania" \
+                    -keyout "$key" -out "$crt" ) >/dev/null 2>&1; then
+                chgrp prosody "$crt" "$key"
+                chmod 0640 "$key"
+                chmod 0644 "$crt"
+            else
+                rm -f "$crt" "$key"
+                echo "tlania-prosody-auth: could not create $crt" >&2
+            fi
+        fi
+
+        # Shared roster from the Tlania web users. The helper keeps an existing file when
+        # acl.db cannot be read. Root-safety rule 1: /var/www/db is owned by asterisk, so a
+        # symbolic link planted there is refused instead of being opened as root.
+        if [ -L /var/www/db/acl.db ]; then
+            echo "tlania-prosody-auth: /var/www/db/acl.db is a symbolic link, shared roster not rebuilt" >&2
+        else
+            /usr/share/tlania/privileged/prosodygroup || true
+        fi
+        if [ ! -e /etc/prosody/sharedgroups.txt ]; then
+            printf '[Tlania]\n' > /etc/prosody/sharedgroups.txt.tlania-new
+            chgrp prosody /etc/prosody/sharedgroups.txt.tlania-new
+            chmod 0640 /etc/prosody/sharedgroups.txt.tlania-new
+            mv -f /etc/prosody/sharedgroups.txt.tlania-new /etc/prosody/sharedgroups.txt
+        fi
+
+        # load the conf.d snippets and the module (install and upgrade)
+        deb-systemd-invoke try-restart "$unit.service" >/dev/null 2>&1 || true
+        ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure|triggered)
+        ;;
+
+    *)
+        echo "postinst called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0
