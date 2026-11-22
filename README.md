@@ -42,8 +42,8 @@ junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pb
   `/etc/prosody/sharedgroups.txt` de forma atómica solo con nombres válidos y recarga
   `mod_groups` con `prosodyctl shell module reload groups tlania` (sin `mod_admin_telnet` ni
   `nc`); si falla, reinicia Prosody con `systemctl try-restart`.
-- **Certificado:** si no existen `/etc/pki/prosody/tlania.crt` ni `.key`, el `%post` crea uno
-  autofirmado con `openssl`; nunca sobrescribe uno existente.
+- **Certificado:** si no existen `/etc/ssl/tlania/prosody.crt` ni `.key` (rutas de la capa de
+  plataforma), el script de instalación del paquete crea uno autofirmado con `openssl`; nunca sobrescribe uno existente.
 - **Dependencias:** `prosody >= 13.0`, `lua-dbi`, `php-cli`, `php-pdo`; sin Perl, `nmap-ncat`
   ni `lua-lpty`.
 
