@@ -5,9 +5,10 @@
 https_ports = { 5281 }
 -- Prosody 13 prefiere los certificados de su propio directorio sobre
 -- https_certificate, por lo que el certificado del servicio se establece explícitamente con
--- https_ssl. El tlania.crt/key del paquete es legible por el usuario prosody
+-- https_ssl. El prosody.crt/key del paquete es legible por el usuario prosody
 -- (el asterisk.pem de Asterisk no lo es).
+-- Paths = file.prosody_cert / file.prosody_key of the platform layer (tests/packaging_test.sh).
 https_ssl = {
-	certificate = "/etc/pki/prosody/tlania.crt";
-	key = "/etc/pki/prosody/tlania.key";
+	certificate = "/etc/ssl/tlania/prosody.crt";
+	key = "/etc/ssl/tlania/prosody.key";
 }

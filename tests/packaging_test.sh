@@ -52,8 +52,23 @@ check "spec: certificate created only when none exists" \
 check "spec: certificate key created with umask 077" grep -q 'umask 077 && openssl req' <<<"$SCRIPTS"
 check "spec: %post restarts prosody with try-restart" grep -q 'systemctl try-restart prosody.service' <<<"$SCRIPTS"
 check "spec: %post enables prosody on first install" grep -q 'systemctl enable --now prosody.service' <<<"$SCRIPTS"
-check "conf.d: WebSocket HTTPS through https_ssl with the package certificate" \
-    grep -q 'certificate = "/etc/pki/prosody/tlania.crt"' "$REPO/setup/etc/prosody/conf.d/websocket.cfg.lua"
+# T14.5: the certificate paths of the static conf.d files are the values of the platform layer
+# (file.prosody_cert, file.prosody_key) of the sibling checkout ../tlania-config_helpers
+CFG=${TLANIA_CONFIG_HELPERS:-$REPO/../tlania-config_helpers}
+if [ -f "$CFG/platform/platform.sh" ] && [ -f "$CFG/platform/platform.d/debian13.conf" ]; then
+    PCERT=$(. "$CFG/platform/platform.sh"; TLANIA_PLATFORM_FILE=$CFG/platform/platform.d/debian13.conf platform_get file.prosody_cert)
+    PKEY=$(. "$CFG/platform/platform.sh"; TLANIA_PLATFORM_FILE=$CFG/platform/platform.d/debian13.conf platform_get file.prosody_key)
+    for f in tlania.cfg.lua websocket.cfg.lua; do
+        check "conf.d/$f: certificate = file.prosody_cert ($PCERT)" grep -qF "certificate = \"$PCERT\";" "$CONF/$f"
+        check "conf.d/$f: key = file.prosody_key ($PKEY)" grep -qF "key = \"$PKEY\";" "$CONF/$f"
+        check "conf.d/$f: exactly one certificate and one key" \
+            test "$(grep -cE '^[[:space:]]*(certificate|key) = ' "$CONF/$f")" = 2
+    done
+    refute "conf.d: no /etc/pki path" grep -rq '/etc/pki' "$CONF"
+else
+    fail "the platform layer is not at $CFG/platform (clone tlania-config_helpers next to this repository or set TLANIA_CONFIG_HELPERS)"
+fi
+check "conf.d: WebSocket HTTPS through https_ssl" grep -q '^https_ssl = {' "$CONF/websocket.cfg.lua"
 refute "conf.d: no https_certificate (ignored by Prosody 13)" grep -q '^https_certificate' "$REPO/setup/etc/prosody/conf.d/websocket.cfg.lua"
 check "spec: %post builds the shared roster" grep -q 'privileged/prosodygroup' <<<"$SCRIPTS"
 

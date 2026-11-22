@@ -28,6 +28,21 @@ function check($desc, $cond)
 $scratch = sys_get_temp_dir().'/prosodygroup_test.'.getmypid();
 mkdir($scratch, 0700);
 
+// --- T14.3b: the unit the helper drives is the platform unit of Prosody (unit.prosody of the
+// sibling checkout ../tlania-config_helpers): prosody.service on Debian 13 as on EL ---
+$cfg = getenv('TLANIA_CONFIG_HELPERS') ?: dirname(__DIR__, 2).'/tlania-config_helpers';
+if (is_file("$cfg/platform/TlaniaPlatform.class.php") && is_file("$cfg/platform/platform.d/debian13.conf")) {
+    require_once "$cfg/platform/TlaniaPlatform.class.php";
+    $GLOBALS['TLANIA_PLATFORM_FILE'] = "$cfg/platform/platform.d/debian13.conf";
+    $unit = TlaniaPlatform::unit('prosody');
+    unset($GLOBALS['TLANIA_PLATFORM_FILE']);
+    $src = file_get_contents($helper);
+    check("the helper drives the platform unit ($unit)", $unit === 'prosody.service'
+        && substr_count($src, "'$unit'") === 2 && !preg_match("/'[A-Za-z0-9_.@-]+\\.service'/", str_replace("'$unit'", '', $src)));
+} else {
+    check("the platform layer is at $cfg (clone tlania-config_helpers next to this repository)", FALSE);
+}
+
 // --- lista de permitidos de nombres de usuario (igual que mod_auth_tlania) ---
 foreach (array('admin', 'john.doe', 'user_1', 'a-b', str_repeat('a', 64)) as $ok) {
     check("valid user name '$ok'", prosody_valid_user($ok));

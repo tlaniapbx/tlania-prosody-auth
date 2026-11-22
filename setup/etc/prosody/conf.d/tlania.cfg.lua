@@ -12,7 +12,8 @@ VirtualHost "tlania"
 	-- Roster compartido escrito por /usr/share/tlania/privileged/prosodygroup.
 	groups_file = "/etc/prosody/sharedgroups.txt"
 	-- Certificado autofirmado creado por el paquete si no existe ninguno.
+	-- Paths = file.prosody_cert / file.prosody_key of the platform layer (tests/packaging_test.sh).
 	ssl = {
-		certificate = "/etc/pki/prosody/tlania.crt";
-		key = "/etc/pki/prosody/tlania.key";
+		certificate = "/etc/ssl/tlania/prosody.crt";
+		key = "/etc/ssl/tlania/prosody.key";
 	}
