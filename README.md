@@ -1,88 +1,80 @@
-```
-  ___               _          _ 
- |_ _|___ ___  __ _| |__   ___| |
-  | |/ __/ __|/ _` | '_ \ / _ \ |
-  | |\__ \__ \ (_| | |_) |  __/ |
- |___|___/___/\__,_|_.__/ \___|_|
-```
+<p align="center">
+  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+</p>
 
-Tlania es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, basada en [Issabel](https://www.issabel.org/ "Sitio de Issabel").
+<h1 align="center">Mensajería de Tlania</h1>
 
-Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
+<p align="center">
+  <strong>Chat interno con las mismas cuentas de la consola web.</strong><br>
+  Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
+  <strong>Versión 0.1.0-alpha.2 (alfa)</strong>
+</p>
 
-Prosody-auth
+> **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
+> punta, pero todavía puede cambiar y tener errores. Recomendamos probarla en equipos de prueba
+> y no en una central que esté dando servicio. Los comentarios y reportes de errores son
+> bienvenidos.
+
+<p align="center">
+  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+</p>
+
+## ¿Qué es?
+
+**Prosody-auth** conecta el servidor de mensajería instantánea (XMPP, Prosody) con Tlania: los
+usuarios de la consola web entran al chat con su mismo usuario y contraseña y se ven entre sí.
+
+## ¿Qué permite hacer?
+
+- **Un solo usuario y contraseña** para la consola web y el chat.
+- **Lista de contactos compartida:** todos los usuarios de Tlania aparecen en el grupo
+  `Tlania`.
+- **Cuentas administradas desde la consola web:** al crear o borrar un usuario, el chat se
+  actualiza solo.
+- **Conexión cifrada**, también desde el navegador.
+
+## Dentro de Tlania
+
+Funciona con cualquier cliente XMPP y se apoya en los usuarios del Framework de Tlania.
+
+Como todo Tlania, habla español de México de serie: los mensajes de voz que escuchan quienes
+llaman los pone **Tania**, la mascota del proyecto (ver [tlania-sounds-es-mx](https://github.com/tlaniapbx/tlania-sounds-es-mx)).
+
+## Cómo obtenerlo
+
+Viene incluido en Tlania. Se instala con la **imagen de instalación (ISO)** o con la
+**instalación por red** sobre un Debian 13 recién instalado; las instrucciones, descargas y el
+manual del usuario están en [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Una vez instalado se administra desde el
+navegador y se mantiene al día con las actualizaciones del sistema.
+
+## Sobre qué funciona
+
+Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
+**PHP 8.4** y **MariaDB**.
+
+Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una alfa
+y **1.0.0** será la primera estable; los detalles están en el README de
+[tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
+
+## Basado en Issabel 5
+
+Este componente continúa el trabajo de **Issabel 5**. Se conservan las licencias y los avisos
+de autoría del software original; el proyecto se renovó para una plataforma actual y lleva
+ahora el nombre de Tlania.
+
+## El proyecto Tlania
+
+Mensajería de Tlania es una de las piezas del proyecto, que vive en [github.com/tlaniapbx](https://github.com/tlaniapbx): la consola
+web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo, sistema y más), el motor de
+telefonía, las voces de Tania y la distribución completa con su instalador y su manual
+([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
+
+**Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Licencia
 ----
 
-Autenticación y lista de contactos compartida de Tlania para el servidor XMPP Prosody: los
-usuarios web de Tlania inician sesión en el dominio XMPP `tlania` con su misma clave y se ven
-entre sí en el grupo compartido `Tlania`.
-
-Modernización (rama `modernization`)
-----
-
-Este fork porta el paquete a **AlmaLinux 10 + Prosody 13 (EPEL 10) + Lua 5.4 + PHP 8.5**,
-junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx` y `system`.
-
-- **Autenticación:** el nuevo módulo `mod_auth_tlania` (API de Prosody 13) reemplaza a
-  `mod_auth_external` y al script Perl, que necesitaban `lua-lpty` (no existe en EL10). Lee
-  `acl_user` de `/var/www/db/acl.db` en modo solo lectura con `lua-dbi` (SQLite3) y consultas
-  preparadas y verifica `password_hash` (PBKDF2-HMAC-SHA256 con sal,
-  `pbkdf2_sha256$iteraciones$sal$hex`, entre 10000 y 10000000 iteraciones); si el usuario
-  todavía no lo tiene, compara el MD5 heredado (`md5_password`), que el framework reemplaza en
-  el siguiente ingreso web. Compara en tiempo constante y nunca acepta un hash guardado como
-  clave. Las claves con `:` funcionan. Las
-  cuentas y claves se administran solo desde la interfaz web.
-- **Configuración:** `conf.d/tlania.cfg.lua` define el host `tlania` (autenticación, grupos,
-  websocket y certificado) y agrega `/usr/share/tlania/prosody/modules` a `plugin_paths`, por
-  lo que el paquete sigue siendo `noarch`. Ya no se edita `prosody.cfg.lua` con `sed`; solo se
-  agrega `Include "conf.d/*.cfg.lua"` si falta. `websocket.cfg.lua` publica HTTPS en el puerto
-  5281 con `/etc/asterisk/keys/asterisk.pem`.
-- **Grupo compartido:** el helper privilegiado `prosodygroup` (lo llama el framework con
-  `tlania-helper prosodygroup` al crear o borrar usuarios) no acepta argumentos, reescribe
-  `/etc/prosody/sharedgroups.txt` de forma atómica solo con nombres válidos y recarga
-  `mod_groups` con `prosodyctl shell module reload groups tlania` (sin `mod_admin_telnet` ni
-  `nc`); si falla, reinicia Prosody con `systemctl try-restart`.
-- **Certificado:** si no existen `/etc/ssl/tlania/prosody.crt` ni `.key` (rutas de la capa de
-  plataforma), el script de instalación del paquete crea uno autofirmado con `openssl`; nunca sobrescribe uno existente.
-- **Dependencias:** `prosody >= 13.0`, `lua-dbi`, `php-cli`, `php-pdo`; sin Perl, `nmap-ncat`
-  ni `lua-lpty`.
-
-**Pruebas:** `lua5.4 tests/mod_auth_tlania_test.lua`, `php tests/prosodygroup_test.php` y
-`bash tests/packaging_test.sh`.
-
-
-Paquete Debian (Debian 13)
-----
-
-El paquete `tlania-prosody-auth` (versión `1.0.9`, continúa la numeración del RPM `1.0-8`) se
-construye desde `debian/` (formato `3.0 (native)`).
-
-Construcción (en Debian 13, desde la raíz del repositorio):
-
-```sh
-sudo apt-get build-dep ./
-dpkg-buildpackage -us -uc -b
-```
-
-Instalación: `sudo apt-get install ./tlania-prosody-auth_1.0.9_all.deb` (necesita
-`tlania-config-helpers`; trae `prosody`, `lua-dbi-sqlite3`, `php8.4-cli`, `php8.4-sqlite3` y
-`openssl`).
-
-- `/etc/prosody/conf.d/tlania.cfg.lua` y `websocket.cfg.lua` son archivos de configuración del
-  paquete; el `prosody.cfg.lua` de Debian ya incluye `conf.d/*.cfg.lua`, así que no se modifica.
-- El certificado autofirmado se crea una sola vez en las rutas de la capa de plataforma
-  (`/etc/ssl/tlania/prosody.crt` y `.key`, clave `0640 root:prosody`); nunca se regenera si
-  existe alguno de los dos y se borra solo al purgar, junto con `/etc/prosody/sharedgroups.txt`.
-- La instalación, la actualización y la desinstalación reinician Prosody (`try-restart`); el
-  paquete de Prosody habilita su propio servicio.
-- Pruebas: `bash .github/ci/deb13.sh` en un contenedor `debian:13` (construye, pasa lintian,
-  instala y ejecuta `tests/`); `tests/deb_lifecycle_test.sh` recorre instalación, borrado,
-  purga y reinstalación como root.
-
-License
-----
-
-GPLv2 or Later
+GPLv2 o posterior. Texto oficial del aviso de licencia:
 
 >This program is free software; you can redistribute it and/or
 >modify it under the terms of the GNU General Public License
@@ -98,9 +90,28 @@ GPLv2 or Later
 >along with this program; if not, write to the Free Software
 >Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-Créditos y licencia
+Ver también `LICENSE`, `NOTICE` y las cabeceras de cada archivo.
+
+Los componentes de terceros incluidos conservan su propia licencia; la lista completa, con
+sus versiones y licencias, está en `THIRD_PARTY.md`.
+
+Aviso sobre terceros
 ----
 
-Tlania está basada en [Issabel](https://www.issabel.org/) y es software de código abierto. Este repositorio conserva las licencias y los avisos de copyright del software original (ver la etiqueta `License` del paquete y las cabeceras de cada archivo).
+Todos los nombres de productos y empresas son marcas comerciales™ o marcas registradas® de sus
+respectivos titulares; su uso no implica afiliación ni respaldo. ASTERISK y DAHDI son marcas
+registradas de Digium, Inc.
 
-La modernización de esta versión (AlmaLinux 10, PHP 8.5, Asterisk 24 y MariaDB 11.8) fue realizada por **Evert Daniel Romero Garrido** ([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+Créditos
+----
+
+Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de código abierto.
+Este repositorio conserva las licencias y los avisos de copyright del software original.
+
+Tlania es desarrollada por **Evert Daniel Romero Garrido**
+([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+
+Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
+**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
+actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
+migración desde Issabel 5 y la documentación.
