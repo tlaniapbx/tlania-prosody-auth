@@ -1,3 +1,10 @@
+tlania-prosody-auth (1.0.10) trixie; urgency=medium
+
+  * T18.5 D4: prosodygroup gives acl.db the prosody group (mode kept,
+    symlinks refused) so XMPP logins work with acl.db 0640.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 01:30:00 +0000
+
 tlania-prosody-auth (1.0.9) trixie; urgency=medium
 
   * First Debian package (Phase 15, T15.4f). Version 1.0.9 continues the RPM

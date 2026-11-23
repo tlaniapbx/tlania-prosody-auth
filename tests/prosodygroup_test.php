@@ -107,6 +107,38 @@ check('reload: exit 0 with "reloaded on 0 hosts" falls back to try-restart', @pr
     && count($GLOBALS['calls']) === 3
     && $GLOBALS['calls'][2] === array('/usr/bin/systemctl', 'try-restart', 'prosody.service'));
 
+// --- T18.5 D4: Prosody (user prosody) reads acl.db, which the framework and tlania-import keep
+// 0640 asterisk:asterisk (T18.6 F6): the helper gives the file the prosody group ---
+check('acl access: the function exists', function_exists('prosody_grant_acl_read'));
+if (function_exists('prosody_grant_acl_read')) {
+    $GLOBALS['grp'] = array();
+    $chgrp = function ($p, $g) { $GLOBALS['grp'][] = array($p, $g); return TRUE; };
+    $acl = "$scratch/acl.db";
+    file_put_contents($acl, 'x'); chmod($acl, 0640);
+    // the group named must exist on the test host: root stands for prosody here
+    check('acl access: a regular file gets the given group (lchgrp, never through a link)',
+        prosody_grant_acl_read($acl, 'root', $chgrp) === TRUE && $GLOBALS['grp'] === array(array($acl, 'root')));
+    check('acl access: prosody is the default group and lchgrp the default call',
+        preg_match('/function prosody_grant_acl_read\\(\\$dbPath, \\$group = .prosody., \\$chgrp = .lchgrp.\\)/', file_get_contents($helper)) === 1);
+    $GLOBALS['grp'] = array();
+    $mine = posix_getgrgid(filegroup($acl));
+    check('acl access: a file already in the group is left alone',
+        prosody_grant_acl_read($acl, $mine['name'], $chgrp) === TRUE && $GLOBALS['grp'] === array());
+    $GLOBALS['grp'] = array();
+    symlink("$scratch/elsewhere", "$scratch/link.db");
+    check('acl access: a symbolic link is refused, nothing changed',
+        @prosody_grant_acl_read("$scratch/link.db", 'prosody', $chgrp) === FALSE && $GLOBALS['grp'] === array());
+    check('acl access: no acl.db yet: nothing to do',
+        prosody_grant_acl_read("$scratch/none.db", 'prosody', $chgrp) === TRUE && $GLOBALS['grp'] === array());
+    chmod($acl, 0600);
+    check('acl access: a file without group read (stricter mode of the administrator) is reported, mode kept',
+        @prosody_grant_acl_read($acl, 'root', $chgrp) === FALSE && (fileperms($acl) & 0777) === 0600);
+    check('acl access: an unknown group is refused', @prosody_grant_acl_read($acl, 'no-such-group-x', $chgrp) === FALSE);
+}
+$src0 = file_get_contents($helper);
+check('main grants Prosody read access to acl.db before the roster is rebuilt',
+    preg_match('/function prosody_main.*prosody_grant_acl_read\(PROSODY_ACL_DB\).*prosody_read_users/s', $src0) === 1);
+
 // --- main y verificaciones de fuentes ---
 check('main rejects any argument', @prosody_main(array('prosodygroup', '; id')) === 1);
 $src = file_get_contents($helper);

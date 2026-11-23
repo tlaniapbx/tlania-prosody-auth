@@ -73,6 +73,39 @@ function prosody_read_users($dbPath)
     return array_values(array_unique($valid));
 }
 
+/* Prosody (usuario prosody) lee acl.db con mod_auth_tlania. El framework y tlania-import dejan
+ * acl.db en 0640 asterisk:asterisk (hashes de contraseñas, T18.6 F6), así que Prosody no podía
+ * abrirlo y todo inicio de sesión XMPP fallaba con not-authorized (T18.5 D4): el archivo pasa
+ * al grupo prosody, el modo no se toca (asterisk sigue siendo el dueño; nadie más lo lee).
+ * Seguridad como root: /var/www/db es de asterisk; un enlace simbólico se rechaza y lchgrp nunca
+ * sigue un enlace (fs.protected_hardlinks impide enlazar archivos ajenos). Devuelve FALSE cuando
+ * Prosody no podrá leerlo (enlace, sin lectura de grupo, grupo inexistente, chgrp fallido). */
+function prosody_grant_acl_read($dbPath, $group = 'prosody', $chgrp = 'lchgrp')
+{
+    clearstatcache(TRUE, $dbPath);
+    if (is_link($dbPath)) {
+        fwrite(STDERR, "prosodygroup: $dbPath is a symbolic link, Prosody access not granted\n");
+        return FALSE;
+    }
+    if (!file_exists($dbPath)) return TRUE;
+    if (!is_file($dbPath)) return FALSE;
+    $gr = function_exists('posix_getgrnam') ? posix_getgrnam($group) : FALSE;
+    if ($gr === FALSE) {
+        fwrite(STDERR, "prosodygroup: group $group does not exist, Prosody cannot read $dbPath\n");
+        return FALSE;
+    }
+    if ((fileperms($dbPath) & 0040) === 0) {
+        fwrite(STDERR, "prosodygroup: $dbPath has no group read permission, Prosody cannot read it\n");
+        return FALSE;
+    }
+    if (filegroup($dbPath) === $gr['gid']) return TRUE;
+    if (!$chgrp($dbPath, $group)) {
+        fwrite(STDERR, "prosodygroup: cannot give $dbPath the group $group\n");
+        return FALSE;
+    }
+    return TRUE;
+}
+
 function prosody_build_groups(array $names, $host = PROSODY_HOST)
 {
     $content = "[Tlania]\n";
@@ -146,13 +179,14 @@ function prosody_main(array $argv)
         fwrite(STDERR, "Usage: prosodygroup (no arguments)\n");
         return 1;
     }
+    $access = prosody_grant_acl_read(PROSODY_ACL_DB);
     $names = prosody_read_users(PROSODY_ACL_DB);
     if (is_null($names)) return 1;
     if (!prosody_write_atomic(PROSODY_GROUPS_FILE, prosody_build_groups($names))) {
         fwrite(STDERR, "prosodygroup: cannot write ".PROSODY_GROUPS_FILE."\n");
         return 1;
     }
-    return prosody_reload_groups() ? 0 : 1;
+    return (prosody_reload_groups() && $access) ? 0 : 1;
 }
 
 if (!defined('PROSODYGROUP_NO_MAIN')) {
