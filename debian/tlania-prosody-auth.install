@@ -2,3 +2,4 @@ setup/usr/share/tlania/prosody/modules/mod_auth_tlania.lua usr/share/tlania/pros
 setup/usr/share/tlania/privileged/prosodygroup usr/share/tlania/privileged
 setup/etc/prosody/conf.d/tlania.cfg.lua etc/prosody/conf.d
 setup/etc/prosody/conf.d/websocket.cfg.lua etc/prosody/conf.d
+setup/usr/lib/systemd/system/prosody.service.d/tlania.conf usr/lib/systemd/system/prosody.service.d

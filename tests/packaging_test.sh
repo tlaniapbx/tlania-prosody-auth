@@ -99,6 +99,14 @@ done
 check "helper prosodygroup is 0755" '[ "$(mode /usr/share/tlania/privileged/prosodygroup)" = -rwxr-xr-x ]'
 check "Lua module and conf.d snippets are 0644" \
     '[ "$(mode /usr/share/tlania/prosody/modules/mod_auth_tlania.lua)$(mode /etc/prosody/conf.d/tlania.cfg.lua)$(mode /etc/prosody/conf.d/websocket.cfg.lua)" = -rw-r--r---rw-r--r---rw-r--r-- ]'
+# FX-68: Prosody is started again when it exits with an error at boot (resolv.conf race)
+DROPIN=/usr/lib/systemd/system/prosody.service.d/tlania.conf
+check "ships the prosody.service drop-in $DROPIN (0644)" 'has "$DROPIN" && [ "$(mode "$DROPIN")" = -rw-r--r-- ]'
+check "drop-in: [Service] Restart=on-failure with a short RestartSec" \
+    'f=$top/setup$DROPIN; grep -qx "\[Service\]" "$f" && grep -qx "Restart=on-failure" "$f" &&
+     s=$(sed -n "s/^RestartSec=\([0-9]*\)s\{0,1\}\$/\1/p" "$f") && [ -n "$s" ] && [ "$s" -ge 1 ] && [ "$s" -le 10 ]'
+check "drop-in: no other directive (the prosody unit stays Debian's)" \
+    '[ "$(grep -cvE "^(#|\$|\[Service\]$|Restart=|RestartSec=)" "$top/setup$DROPIN")" = 0 ]'
 check "conffiles: exactly the two conf.d snippets" \
     '[ "$(sort "$T/ctl/conffiles")" = "$(printf "/etc/prosody/conf.d/tlania.cfg.lua\n/etc/prosody/conf.d/websocket.cfg.lua")" ]'
 check "does not ship prosody.cfg.lua, sharedgroups.txt or a certificate" \

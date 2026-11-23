@@ -15,4 +15,5 @@ override_dh_auto_build override_dh_auto_test:
 execute_after_dh_fixperms:
 	chmod 0755 $(PKG)/usr/share/tlania/privileged/prosodygroup
 	chmod 0644 $(PKG)/usr/share/tlania/prosody/modules/mod_auth_tlania.lua \
-		$(PKG)/etc/prosody/conf.d/tlania.cfg.lua $(PKG)/etc/prosody/conf.d/websocket.cfg.lua
+		$(PKG)/etc/prosody/conf.d/tlania.cfg.lua $(PKG)/etc/prosody/conf.d/websocket.cfg.lua \
+		$(PKG)/usr/lib/systemd/system/prosody.service.d/tlania.conf

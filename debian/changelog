@@ -1,3 +1,12 @@
+tlania-prosody-auth (1.0.11) trixie; urgency=medium
+
+  * FX-68: a prosody.service drop-in (Restart=on-failure, RestartSec=3s):
+    at boot Prosody could read /etc/resolv.conf while NetworkManager rewrote
+    it (net/unbound.lua "error reading file") and exit with an error, and
+    Debian's unit only restarts it on a crash (Restart=on-abnormal).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 12:00:00 +0000
+
 tlania-prosody-auth (1.0.10) trixie; urgency=medium
 
   * T18.5 D4: prosodygroup gives acl.db the prosody group (mode kept,
