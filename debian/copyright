@@ -3,7 +3,7 @@ Upstream-Name: tlania-prosody-auth
 Upstream-Contact: Evert Daniel Romero Garrido <taniapbx@gmail.com>
 Source: https://github.com/tlaniapbx/tlania-prosody-auth
 Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository.
- License of the component (RPM License field kept): GPL-3.0-or-later. The root helper
+ License of the component: GPL-3.0-or-later. The root helper
  prosodygroup keeps its Elastix "GPL Version 2" header: GPL-2.0-only.
  Nothing was relicensed: every file keeps its original license and copyright header.
  The repository bundles no third-party code (THIRD_PARTY.md).
