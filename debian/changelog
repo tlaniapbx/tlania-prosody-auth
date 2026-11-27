@@ -1,3 +1,13 @@
+tlania-prosody-auth (1.0.12) trixie; urgency=medium
+
+  * FX-111: without network /etc/resolv.conf can be missing (or a dangling
+    symlink) until NetworkManager writes it; libunbound then failed in
+    net/unbound.lua ("error reading file") and Prosody restarted every 3 s.
+    conf.d/tlania.cfg.lua sets unbound.resolvconf = false when the file
+    cannot be read (libunbound uses its root hints, as with an empty file).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 04:35:54 +0000
+
 tlania-prosody-auth (1.0.11) trixie; urgency=medium
 
   * FX-68: a prosody.service drop-in (Restart=on-failure, RestartSec=3s):
