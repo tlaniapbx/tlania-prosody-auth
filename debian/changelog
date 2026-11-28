@@ -6,7 +6,7 @@ tlania-prosody-auth (1.0.12) trixie; urgency=medium
     conf.d/tlania.cfg.lua sets unbound.resolvconf = false when the file
     cannot be read (libunbound uses its root hints, as with an empty file).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 04:35:54 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 04:35:54 +0000
 
 tlania-prosody-auth (1.0.11) trixie; urgency=medium
 
@@ -15,14 +15,14 @@ tlania-prosody-auth (1.0.11) trixie; urgency=medium
     it (net/unbound.lua "error reading file") and exit with an error, and
     Debian's unit only restarts it on a crash (Restart=on-abnormal).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 12:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 12:00:00 +0000
 
 tlania-prosody-auth (1.0.10) trixie; urgency=medium
 
   * T18.5 D4: prosodygroup gives acl.db the prosody group (mode kept,
     symlinks refused) so XMPP logins work with acl.db 0640.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 01:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 01:30:00 +0000
 
 tlania-prosody-auth (1.0.9) trixie; urgency=medium
 
@@ -39,4 +39,4 @@ tlania-prosody-auth (1.0.9) trixie; urgency=medium
     regenerated when either file exists, and deleted on purge together with
     the generated shared roster (D40).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 12:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 12:00:00 +0000
