@@ -17,6 +17,13 @@ THIRD_PARTY.md.
 Note: setup/usr/share/tlania/privileged/prosodygroup keeps its original "(GPL) Version 2" header and is
 GPL-2.0-only (see COPYRIGHT.md); files without a license header have no determined license.
 
+Per-file license exception: setup/usr/share/tlania/privileged/prosodygroup (line 27
+"(GPL) Version 2", SPDX tag at line 15) is GPL-2.0-only by its own header, without an
+"or later" clause. It is a separate privileged helper script run as its own process
+("tlania-helper prosodygroup", line 45); the rest of the package is declared
+GPL-3.0-or-later. This is recorded, not decided: the combination is flagged for legal
+review.
+
 Acknowledgements:
 Tlania PBX builds on the work of the Issabel Foundation, PaloSanto Solutions S.A. (Elastix),
 the FreePBX project and the Asterisk project, and on the third-party components listed in

@@ -24,6 +24,14 @@ verified own modifications or original files, never for upstream code.
 - Original: setup/usr/share/tlania/privileged/prosodygroup:13 says "(GPL) Version 2" with no later-version clause: GPL-2.0-only (S19). All other files carry no license header. LICENSE is GPLv3 and NOTICE says GPL-3.0-or-later; README said GPLv2 or later. Per-file original license of header-less files: NOASSERTION.
 - Tlania modifications: prosodygroup was modified by Tlania (header). The Prosody module and configuration files, systemd drop-in, tests, Debian packaging, CI and documentation were committed by Evert Daniel Romero Garrido; for mod_auth_tlania.lua git shows only a mechanical issabel-to-tlania rename (2026-11-21), so earlier authorship is NOASSERTION.
 
+## Per-file license exception
+
+`setup/usr/share/tlania/privileged/prosodygroup` is GPL-2.0-only by its own header (line 27 "(GPL) Version 2";
+SPDX tag at line 15; no later-version clause). It is a separate privileged helper script run as its own process
+(`tlania-helper prosodygroup`, line 45), not code linked into the rest of the package, which is declared
+GPL-3.0-or-later. Whether that arrangement is compatible is not decided here; it is flagged for legal
+review (tlania-distro, `docs/legal/LEGAL-RISKS.md` R-006).
+
 ## Pending
 
 - Files without a license header are mapped in `REUSE.toml` to `LicenseRef-Tlania-Unresolved` (license not
