@@ -1,0 +1,57 @@
+version = 1
+
+# REUSE.toml: covers only files that carry no SPDX tag. precedence = "closest": a tag inside
+# a file always wins; this file never overrides a file header. Evidence: COPYRIGHT.md, THIRD_PARTY.md,
+# docs/legal/PROVENANCE.md. LicenseRef-Tlania-Unresolved = license not determined; no license is granted
+# or implied. No license is assigned to a file only because of a repository-level label (NOTICE, README,
+# debian/copyright) or by path: S19 header-text rule (no header -> not assigned).
+
+# media: logo and art have no documented license or author (media incident MED-01)
+[[annotations]]
+path = [
+  "docs/images/cenefa-greca-escalonada-01.webp",
+  "docs/images/tlania-logo.webp",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# files without header or tag: license not determined; holder not asserted per file (see COPYRIGHT.md, incident register unresolved-licenses.csv)
+[[annotations]]
+path = [
+  ".github/ci/asroot",
+  ".github/ci/deb13.sh",
+  ".github/ci/deps",
+  ".github/ci/siblings",
+  ".github/workflows/deb13.yml",
+  ".gitleaks.toml",
+  "CONTRIBUTING.md",
+  "NOTICE",
+  "README.md",
+  "SECURITY.md",
+  "THIRD_PARTY.md",
+  "debian/changelog",
+  "debian/control",
+  "debian/copyright",
+  "debian/rules",
+  "debian/source/format",
+  "debian/tlania-prosody-auth.install",
+  "debian/tlania-prosody-auth.postinst",
+  "debian/tlania-prosody-auth.postrm",
+  "setup/etc/prosody/conf.d/tlania.cfg.lua",
+  "setup/etc/prosody/conf.d/websocket.cfg.lua",
+  "setup/usr/lib/systemd/system/prosody.service.d/tlania.conf",
+  "setup/usr/share/tlania/prosody/modules/mod_auth_tlania.lua",
+  "tests/deb_lifecycle_test.sh",
+  "tests/mod_auth_tlania_test.lua",
+  "tests/no_external_endpoints_test.sh",
+  "tests/no_issabel/keep.txt",
+  "tests/no_issabel/no_issabel_check.py",
+  "tests/no_issabel_test.sh",
+  "tests/packaging_test.sh",
+  "tests/prosodygroup_test.php",
+  "tests/unbound_offline_test.lua",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
