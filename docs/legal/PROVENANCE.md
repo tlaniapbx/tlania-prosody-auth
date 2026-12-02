@@ -2,24 +2,29 @@
 SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
-# Provenance - tlania-prosody-auth
+# Procedencia - tlania-prosody-auth
 
-Not legal advice. Unknown values are `NOASSERTION`; none is guessed.
+Este documento no constituye asesoría legal. Registra de dónde proviene `tlania-prosody-auth` para poder
+rastrear la cadena de licencias. Los valores desconocidos se escriben `NOASSERTION`; ninguno se
+supone.
 
-| Item | Value |
-|---|---|
-| Tlania repository | https://github.com/tlaniapbx/tlania-prosody-auth (git remote `official`) |
-| Upstream project | https://github.com/IssabelFoundation/prosody-auth (naming convention and `tlania-distro/docs/legal/PROVENANCE.md`; no upstream remote is configured here, so it is not verifiable from the local remotes) |
-| Upstream branch | NOASSERTION (not derivable offline; no `upstream/*` refs) |
-| Fork-point commit | NOASSERTION (git history was rewritten once with filter-repo; not derivable offline) |
-| Original license (by evidence) | setup/usr/share/tlania/privileged/prosodygroup:13 says "(GPL) Version 2" with no later-version clause: GPL-2.0-only (S19). All other files carry no license header. LICENSE is GPLv3 and NOTICE says GPL-3.0-or-later; README said GPLv2 or later. Per-file original license of header-less files: NOASSERTION. |
-| Current branch | `chore/license-compliance` (from `debian13`) |
+| Dato | Valor | Evidencia |
+|---|---|---|
+| Repositorio de Tlania | https://github.com/tlaniapbx/tlania-prosody-auth | `git remote -v`: remoto `official` |
+| Proyecto original (upstream) | https://github.com/IssabelFoundation/prosody-auth | Convención de nombres y `docs/legal/PROVENANCE.md` de tlania-distro; aquí no hay ningún remoto upstream configurado, por lo que no se puede comprobar con los remotos locales |
+| Rama del upstream | NOASSERTION | No se puede obtener sin conexión; no hay referencias `upstream/*` |
+| Commit del punto de bifurcación | NOASSERTION | El historial de git se reescribió una vez con filter-repo; no se puede obtener sin conexión |
+| Primer commit local | NOASSERTION | No se puede calcular sin conexión |
+| Licencia original (por evidencia) | setup/usr/share/tlania/privileged/prosodygroup:13 dice «(GPL) Version 2» sin cláusula de versión posterior: GPL-2.0-only. Todos los demás archivos no llevan cabecera de licencia. `LICENSE` es GPLv3 y `NOTICE` dice GPL-3.0-or-later. Licencia original por archivo de los archivos sin cabecera: NOASSERTION. | Cabeceras de los archivos; `NOTICE`; `REUSE.toml` |
 
-## Tlania changes
+## Cambios de Tlania
 
-prosodygroup was modified by Tlania (header). The Prosody module and configuration files, systemd drop-in, tests, Debian packaging, CI and documentation were committed by Evert Daniel Romero Garrido; for mod_auth_tlania.lua git shows only a mechanical issabel-to-tlania rename (2026-11-21), so earlier authorship is NOASSERTION.
+prosodygroup fue modificado por Tlania (cabecera). El módulo y los archivos de configuración de Prosody, el complemento de systemd, las pruebas, el empaquetado de Debian, la CI y la documentación fueron confirmados por Evert Daniel Romero Garrido; de mod_auth_tlania.lua git muestra solo un cambio de nombre mecánico de issabel a tlania (2026-11-21), por lo que la autoría anterior es NOASSERTION.
 
-## Notes
+## Notas
 
-The upstream chain is Elastix (PaloSanto Solutions S.A.) to Issabel to Tlania PBX. The incident for this
-repository is UL-008 in `tlania-distro/reports/license-audit/unresolved-licenses.csv`.
+La cadena de origen es Elastix (PaloSanto Solutions S.A.), luego Issabel y luego Tlania PBX. Las
+licencias sin determinar se registran en `reports/license-audit/unresolved-licenses.csv` del
+repositorio [tlania-distro](https://github.com/tlaniapbx/tlania-distro); los archivos asignados a
+`LicenseRef-Tlania-Unresolved` en `REUSE.toml` forman parte de ese registro. Evidencia y puntos
+abiertos: `COPYRIGHT.md`, `REUSE.toml`, `NOTICE` y `THIRD_PARTY.md`.
