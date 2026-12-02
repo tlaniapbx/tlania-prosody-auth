@@ -1,7 +1,7 @@
 #!/usr/bin/make -f
-# tlania-prosody-auth: a Lua module, two Prosody conf.d snippets and a PHP root helper;
-# nothing to compile. The repository tests run in CI (.github/ci/deb13.sh), never during
-# the package build.
+# tlania-prosody-auth: un módulo Lua, dos fragmentos de conf.d de Prosody y un ayudante PHP que corre como root;
+# no hay nada que compilar. Las pruebas del repositorio se ejecutan en CI (.github/ci/deb13.sh), nunca durante
+# la construcción del paquete.
 
 PKG := debian/tlania-prosody-auth
 
@@ -11,7 +11,7 @@ PKG := debian/tlania-prosody-auth
 override_dh_auto_build override_dh_auto_test:
 	:
 
-# the root helper must stay executable; everything else is data
+# el ayudante que corre como root debe seguir siendo ejecutable; todo lo demás son datos
 execute_after_dh_fixperms:
 	chmod 0755 $(PKG)/usr/share/tlania/privileged/prosodygroup
 	chmod 0644 $(PKG)/usr/share/tlania/prosody/modules/mod_auth_tlania.lua \

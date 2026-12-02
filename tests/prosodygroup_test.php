@@ -49,8 +49,8 @@ function check($desc, $cond)
 $scratch = sys_get_temp_dir().'/prosodygroup_test.'.getmypid();
 mkdir($scratch, 0700);
 
-// --- T14.3b: the unit the helper drives is the platform unit of Prosody (unit.prosody of the
-// sibling checkout ../tlania-config_helpers): prosody.service on Debian 13 as on EL ---
+// --- la unidad que maneja el ayudante es la unidad de plataforma de Prosody (unit.prosody del
+// repositorio hermano ../tlania-config_helpers): prosody.service en Debian 13 igual que en EL ---
 $cfg = getenv('TLANIA_CONFIG_HELPERS') ?: dirname(__DIR__, 2).'/tlania-config_helpers';
 if (is_file("$cfg/platform/TlaniaPlatform.class.php") && is_file("$cfg/platform/platform.d/debian13.conf")) {
     require_once "$cfg/platform/TlaniaPlatform.class.php";
@@ -128,15 +128,15 @@ check('reload: exit 0 with "reloaded on 0 hosts" falls back to try-restart', @pr
     && count($GLOBALS['calls']) === 3
     && $GLOBALS['calls'][2] === array('/usr/bin/systemctl', 'try-restart', 'prosody.service'));
 
-// --- T18.5 D4: Prosody (user prosody) reads acl.db, which the framework and tlania-import keep
-// 0640 asterisk:asterisk (T18.6 F6): the helper gives the file the prosody group ---
+// --- Prosody (usuario prosody) lee acl.db, que el framework y tlania-import mantienen en
+// 0640 asterisk:asterisk: el ayudante da al archivo el grupo prosody ---
 check('acl access: the function exists', function_exists('prosody_grant_acl_read'));
 if (function_exists('prosody_grant_acl_read')) {
     $GLOBALS['grp'] = array();
     $chgrp = function ($p, $g) { $GLOBALS['grp'][] = array($p, $g); return TRUE; };
     $acl = "$scratch/acl.db";
     file_put_contents($acl, 'x'); chmod($acl, 0640);
-    // the group named must exist on the test host: root stands for prosody here
+    // el grupo indicado debe existir en el equipo de pruebas: aquí root hace las veces de prosody
     check('acl access: a regular file gets the given group (lchgrp, never through a link)',
         prosody_grant_acl_read($acl, 'root', $chgrp) === TRUE && $GLOBALS['grp'] === array(array($acl, 'root')));
     check('acl access: prosody is the default group and lchgrp the default call',

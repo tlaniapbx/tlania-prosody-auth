@@ -88,8 +88,8 @@ function prosody_read_users($dbPath)
 }
 
 /* Prosody (usuario prosody) lee acl.db con mod_auth_tlania. El framework y tlania-import dejan
- * acl.db en 0640 asterisk:asterisk (hashes de contraseñas, T18.6 F6), así que Prosody no podía
- * abrirlo y todo inicio de sesión XMPP fallaba con not-authorized (T18.5 D4): el archivo pasa
+ * acl.db en 0640 asterisk:asterisk (hashes de contraseñas), así que Prosody no podía
+ * abrirlo y todo inicio de sesión XMPP fallaba con not-authorized: el archivo pasa
  * al grupo prosody, el modo no se toca (asterisk sigue siendo el dueño; nadie más lo lee).
  * Seguridad como root: /var/www/db es de asterisk; un enlace simbólico se rechaza y lchgrp nunca
  * sigue un enlace (fs.protected_hardlinks impide enlazar archivos ajenos). Devuelve FALSE cuando

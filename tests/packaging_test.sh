@@ -18,12 +18,12 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# Built .deb of tlania-prosody-auth (R2-R4, R6, R9; T15.4f): control fields, contents, modes,
-# conffiles and maintainer scripts read with dpkg-deb from the package itself (no spec
-# parsing), plus the static checks of the shipped Prosody configuration, Lua module and helper.
-# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
-# Needs: dpkg-dev, shellcheck, lua5.4 (luac5.4), php-cli, ../tlania-config_helpers.
+# shellcheck disable=SC2016,SC2034  # check() evalúa el texto de su condición más tarde, con eval (ahí se leen las variables)
+# .deb construido de tlania-prosody-auth: campos de control, contenido, modos,
+# conffiles y scripts de mantenedor leídos con dpkg-deb desde el propio paquete (sin analizar el
+# spec), además de las comprobaciones estáticas de la configuración de Prosody, el módulo Lua y el ayudante entregados.
+# Paquetes: $TLANIA_DEB_DIR (exportado por .github/ci/deb13.sh). Falla, nunca omite, cuando no está definido.
+# Requiere: dpkg-dev, shellcheck, lua5.4 (luac5.4), php-cli, ../tlania-config_helpers.
 # Usage: bash tests/packaging_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -33,15 +33,15 @@ bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
 check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
 finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
 
-# Lua 5.4 compiler: luac5.4 on Debian/Arch
+# Compilador de Lua 5.4: luac5.4 en Debian/Arch
 LUAC=$(command -v luac5.4 || command -v luac || echo luac5.4)
 CONF=$top/setup/etc/prosody/conf.d
 MODULE=$top/setup/usr/share/tlania/prosody/modules/mod_auth_tlania.lua
 HELPER=$top/setup/usr/share/tlania/privileged/prosodygroup
 
 # --- shipped configuration (source tree) ---------------------------------------------------
-# T14.5: the certificate paths of the static conf.d files are the values of the platform layer
-# (file.prosody_cert, file.prosody_key) of the sibling checkout ../tlania-config_helpers
+# las rutas del certificado de los archivos conf.d estáticos son los valores de la capa de plataforma
+# (file.prosody_cert, file.prosody_key) del repositorio hermano ../tlania-config_helpers
 CFG=${TLANIA_CONFIG_HELPERS:-$top/../tlania-config_helpers}
 if [ -f "$CFG/platform/platform.sh" ] && [ -f "$CFG/platform/platform.d/debian13.conf" ]; then
     PCERT=$(. "$CFG/platform/platform.sh"; TLANIA_PLATFORM_FILE=$CFG/platform/platform.d/debian13.conf platform_get file.prosody_cert)
@@ -77,7 +77,7 @@ check "module: no lpty/lpc/os.execute/io.popen" '! grep -Eq "lpty|lpc|os\.execut
 check "module: no string-built SQL" '! grep -Eq "\.\.[[:space:]]*username|username[[:space:]]*\.\." "$MODULE"'
 check "helper: php -l" 'php -l "$HELPER"'
 
-# --- the built package ---------------------------------------------------------------------
+# --- el paquete construido ---------------------------------------------------------------------
 P=tlania-prosody-auth
 [ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
 [ -f "$top/debian/changelog" ] || { bad "debian/changelog exists"; finish; }
@@ -91,7 +91,7 @@ has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
 mode()  { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
 field() { dpkg-deb -f "$deb" "$1"; }
 
-# control fields (D24, R1-R3)
+# campos de control
 check "version continues the RPM line (1.0-8 -> 1.0.9 or later)" 'dpkg --compare-versions "$ver" ge 1.0.9'
 check "changelog distribution trixie (lintian-clean; the suite is set by aptly)" \
     '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
@@ -110,7 +110,7 @@ check "no perl, ncat or lua-lpty dependency" '! grep -Eq "perl|ncat|lpty" <<< "$
 check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
 check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# contents (R9, D25)
+# contenido
 for p in /usr/share/tlania/prosody/modules/mod_auth_tlania.lua /usr/share/tlania/privileged/prosodygroup \
          /etc/prosody/conf.d/tlania.cfg.lua /etc/prosody/conf.d/websocket.cfg.lua; do
     check "ships $p" 'has "$p"'
@@ -118,7 +118,7 @@ done
 check "helper prosodygroup is 0755" '[ "$(mode /usr/share/tlania/privileged/prosodygroup)" = -rwxr-xr-x ]'
 check "Lua module and conf.d snippets are 0644" \
     '[ "$(mode /usr/share/tlania/prosody/modules/mod_auth_tlania.lua)$(mode /etc/prosody/conf.d/tlania.cfg.lua)$(mode /etc/prosody/conf.d/websocket.cfg.lua)" = -rw-r--r---rw-r--r---rw-r--r-- ]'
-# FX-68: Prosody is started again when it exits with an error at boot (resolv.conf race)
+# Prosody se inicia de nuevo cuando termina con error durante el arranque (condición de carrera con resolv.conf)
 DROPIN=/usr/lib/systemd/system/prosody.service.d/tlania.conf
 check "ships the prosody.service drop-in $DROPIN (0644)" 'has "$DROPIN" && [ "$(mode "$DROPIN")" = -rw-r--r-- ]'
 check "drop-in: [Service] Restart=on-failure with a short RestartSec" \
@@ -136,7 +136,7 @@ check "no lib64 path" '! grep -q lib64 "$T/list"'
 check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
 check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
 
-# maintainer scripts (R4-R6, R8)
+# scripts de mantenedor
 for s in postinst postrm; do
     check "$s exists" '[ -f "$T/ctl/$s" ]'
 done

@@ -74,7 +74,7 @@ local USERS = {
 
 local log = { sql = {}, params = {}, connects = 0, readonly = 0, pbkdf2 = 0 };
 local db_down = false;
-local old_schema = false; -- acl.db created before the password_hash column
+local old_schema = false; -- acl.db creado antes de la columna password_hash
 
 local function stmt_for(sql)
 	local result = {};
