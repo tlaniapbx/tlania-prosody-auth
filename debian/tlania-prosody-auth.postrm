@@ -1,9 +1,9 @@
 #!/bin/sh
-# postrm of tlania-prosody-auth (R4, D40). remove keeps the certificate, the key and the
-# shared roster, and restarts Prosody so that it stops using the removed module. purge
-# deletes only what this package generated: the self-signed certificate and key at the
-# platform-layer paths and /etc/prosody/sharedgroups.txt (dpkg already deleted the two
-# conf.d conffiles). Nothing else is assumed installed here (R4): literal paths and unit.
+# postrm de tlania-prosody-auth. remove conserva el certificado, la llave y el
+# roster compartido, y reinicia Prosody para que deje de usar el módulo eliminado. purge
+# elimina únicamente lo que este paquete generó: el certificado autofirmado y la llave en las
+# rutas de la capa de plataforma y /etc/prosody/sharedgroups.txt (dpkg ya eliminó los dos
+# conffiles de conf.d). No se supone que nada más esté instalado aquí: rutas literales y unidad.
 set -e
 
 restart_prosody() {

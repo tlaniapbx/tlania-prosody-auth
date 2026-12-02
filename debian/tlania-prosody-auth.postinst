@@ -1,10 +1,10 @@
 #!/bin/sh
-# postinst of tlania-prosody-auth (R4, R6, R8; T15.4f). Nothing here edits a file of another
-# package: the stock prosody.cfg.lua of trixie already has Include "conf.d/*.cfg.lua", so the
-# two conf.d snippets of this package are loaded as shipped. prosody.service is enabled and
-# started by the prosody package; this script only try-restarts it.
-# Certificate (risk item 2): created once at the platform-layer paths when neither the
-# certificate nor the key exists, key 0640 root:prosody, never regenerated; purge deletes it.
+# postinst de tlania-prosody-auth. Nada aquí edita un archivo de otro
+# paquete: el prosody.cfg.lua original de trixie ya tiene Include "conf.d/*.cfg.lua", por lo que los
+# dos fragmentos de conf.d de este paquete se cargan tal como se entregan. El paquete prosody habilita e
+# inicia prosody.service; este script solo ejecuta try-restart.
+# Certificado: se crea una sola vez en las rutas de la capa de plataforma cuando no existen ni el
+# certificado ni la llave, llave 0640 root:prosody, nunca se regenera; purge lo elimina.
 set -e
 
 case "$1" in
@@ -17,7 +17,7 @@ case "$1" in
 
         if [ ! -e "$crt" ] && [ ! -e "$key" ]; then
             install -d -m 0755 "$(dirname "$crt")" "$(dirname "$key")"
-            # the key is never readable by others, not even while openssl writes it
+            # la llave nunca es legible por otros, ni siquiera mientras openssl la escribe
             if ( umask 077 && openssl req -x509 -newkey rsa:3072 -nodes -days 3650 \
                     -subj "/CN=tlania" -addext "subjectAltName=DNS:tlania" \
                     -keyout "$key" -out "$crt" ) >/dev/null 2>&1; then
@@ -30,9 +30,9 @@ case "$1" in
             fi
         fi
 
-        # Shared roster from the Tlania web users. The helper keeps an existing file when
-        # acl.db cannot be read. Root-safety rule 1: /var/www/db is owned by asterisk, so a
-        # symbolic link planted there is refused instead of being opened as root.
+        # Roster compartido a partir de los usuarios web de Tlania. El ayudante conserva un archivo existente cuando
+        # no se puede leer acl.db. Regla de seguridad como root: /var/www/db pertenece a asterisk, por lo que un
+        # enlace simbólico plantado ahí se rechaza en lugar de abrirse como root.
         if [ -L /var/www/db/acl.db ]; then
             echo "tlania-prosody-auth: /var/www/db/acl.db is a symbolic link, shared roster not rebuilt" >&2
         else
@@ -45,7 +45,7 @@ case "$1" in
             mv -f /etc/prosody/sharedgroups.txt.tlania-new /etc/prosody/sharedgroups.txt
         fi
 
-        # load the conf.d snippets and the module (install and upgrade)
+        # carga los fragmentos de conf.d y el módulo (instalación y actualización)
         deb-systemd-invoke try-restart "$unit.service" >/dev/null 2>&1 || true
         ;;
 

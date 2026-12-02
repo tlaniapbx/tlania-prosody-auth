@@ -18,14 +18,14 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016  # check() evaluates its condition text later, in eval
-# Installed state and dpkg lifecycle of the built tlania-prosody-auth (T15.4f, R4, R6, R7, D40;
-# risk item 2: the TLS key). Runs as root on the package that .github/ci/deb13.sh installed and
-# leaves it installed: modes of the generated certificate, key and roster; prosody.cfg.lua
-# byte-identical; the key never regenerated on reinstall/upgrade or when only one file of the
-# pair exists; a symbolic link planted as /var/www/db/acl.db refused; remove keeps the key and
-# the roster; purge deletes them and the conffiles; a fresh install creates a new pair.
-# Packages: $TLANIA_DEB_DIR. Fails, never skips, when unset or not root.
+# shellcheck disable=SC2016  # check() evalúa el texto de su condición más tarde, con eval
+# Estado instalado y ciclo de vida de dpkg del paquete tlania-prosody-auth construido
+# (incluida la llave TLS). Se ejecuta como root sobre el paquete que .github/ci/deb13.sh instaló y
+# lo deja instalado: modos del certificado, la llave y el roster generados; prosody.cfg.lua
+# idéntico byte por byte; la llave nunca se regenera al reinstalar o actualizar ni cuando solo existe un archivo del
+# par; un enlace simbólico plantado como /var/www/db/acl.db se rechaza; remove conserva la llave y
+# el roster; purge los elimina junto con los conffiles; una instalación nueva crea un par nuevo.
+# Paquetes: $TLANIA_DEB_DIR. Falla, nunca omite, cuando no está definido o no se es root.
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -62,14 +62,14 @@ trap cleanup EXIT
 st()     { stat -c '%U:%G %a' "$1" 2>/dev/null; }
 sum()    { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
 status() { dpkg-query -W -f='${db:Status-Status}' "$P" 2>/dev/null; }
-acl_db() { # <file> <user>...: an acl.db with the acl_user columns prosodygroup reads
+acl_db() { # <archivo> <usuario>...: un acl.db con las columnas acl_user que lee prosodygroup
     local f=$1; shift
     rm -f "$f"; sqlite3 "$f" "CREATE TABLE acl_user (id INTEGER PRIMARY KEY, name TEXT, md5_password TEXT);"
     for u in "$@"; do sqlite3 "$f" "INSERT INTO acl_user (name, md5_password) VALUES ('$u', '');"; done
 }
 cfg_md5=$(dpkg-query -W -f='${Conffiles}\n' prosody | awk -v f="$CFG" '$1 == f { print $2 }')
 
-# --- installed state -----------------------------------------------------------------------
+# --- estado instalado -----------------------------------------------------------------------
 check "package installed" '[ "$(status)" = installed ]'
 check "certificate created root:prosody 0644" '[ "$(st "$CRT")" = "root:prosody 644" ]'
 check "key created root:prosody 0640 (never world-readable)" '[ "$(st "$KEY")" = "root:prosody 640" ]'
@@ -83,7 +83,7 @@ check "stock prosody.cfg.lua includes conf.d/*.cfg.lua (no append needed)" 'grep
 check "conf.d snippets are conffiles of the package" \
     '[ "$(dpkg-query -W -f="\${Conffiles}\n" "$P" | awk "NF {print \$1}" | sort | xargs)" = "/etc/prosody/conf.d/tlania.cfg.lua /etc/prosody/conf.d/websocket.cfg.lua" ]'
 
-# --- configure again: roster from acl.db, key kept ----------------------------------------
+# --- configurar de nuevo: roster desde acl.db, llave conservada ----------------------------------------
 key_sum=$(sum "$KEY"); crt_sum=$(sum "$CRT")
 acl_db "$ACL" alice "bad name" bob
 dpkg -i "$deb" > "$T/reinstall.log" 2>&1
@@ -92,7 +92,7 @@ check "key not regenerated on reinstall/upgrade" '[ "$(sum "$KEY")" = "$key_sum"
 check "roster lists the valid acl.db users only" '[ "$(cat "$ROSTER")" = "$(printf "[Tlania]\nalice@tlania\nbob@tlania")" ]'
 check "roster still root:prosody 0640 after the helper rewrote it" '[ "$(st "$ROSTER")" = "root:prosody 640" ]'
 
-# root-safety rule 1: a link planted in the asterisk-owned /var/www/db is not opened as root
+# regla de seguridad como root: un enlace plantado en /var/www/db, propiedad de asterisk, no se abre como root
 acl_db /tmp/w6-prosody-secret.db leaked
 rm -f "$ACL"; ln -s /tmp/w6-prosody-secret.db "$ACL"
 dpkg -i "$deb" > "$T/link.log" 2>&1
@@ -100,13 +100,13 @@ check "configure succeeds with a symbolic link as acl.db" '[ "$(status)" = insta
 check "acl.db symbolic link refused (no user of the link target in the roster)" '! grep -q leaked "$ROSTER" && grep -q "symbolic link" "$T/link.log"'
 rm -f "$ACL"
 
-# only one file of the pair present: nothing is created or overwritten
+# solo existe un archivo del par: no se crea ni se sobrescribe nada
 mv "$CRT" "$T/crt"
 dpkg -i "$deb" > "$T/half.log" 2>&1
 check "only the key present: no certificate created, key untouched" '[ ! -e "$CRT" ] && [ "$(sum "$KEY")" = "$key_sum" ]'
 mv "$T/crt" "$CRT"
 
-# --- remove keeps the generated files -------------------------------------------------------
+# --- remove conserva los archivos generados -------------------------------------------------------
 dpkg -r "$P" > "$T/remove.log" 2>&1
 check "remove: package config-files" '[ "$(status)" = config-files ]'
 check "remove: key and certificate kept" '[ "$(sum "$KEY")" = "$key_sum" ] && [ "$(sum "$CRT")" = "$crt_sum" ]'
@@ -116,7 +116,7 @@ check "remove: module and helper gone" '[ ! -e /usr/share/tlania/prosody/modules
 dpkg -i "$deb" > "$T/again.log" 2>&1
 check "reinstall after remove keeps the key" '[ "$(status)" = installed ] && [ "$(sum "$KEY")" = "$key_sum" ]'
 
-# --- purge deletes what the package generated ------------------------------------------------
+# --- purge elimina lo que el paquete generó ------------------------------------------------
 dpkg --purge "$P" > "$T/purge.log" 2>&1
 rc=$?
 check "purge exits 0 and the package is gone" '[ "$rc" = 0 ] && [ -z "$(status)" ]'
