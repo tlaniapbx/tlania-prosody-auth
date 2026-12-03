@@ -1,3 +1,10 @@
+tlania-prosody-auth (1.0.13) trixie; urgency=medium
+
+  * Rebuild for Tlania 0.1.0 alpha.4: license metadata, comment and documentation
+    updates made on main since alpha.3. No functional change is intended.
+
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Wed, 02 Dec 2026 22:36:13 -0600
+
 tlania-prosody-auth (1.0.12) trixie; urgency=medium
 
   * FX-111: without network /etc/resolv.conf can be missing (or a dangling
