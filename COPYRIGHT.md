@@ -51,5 +51,4 @@ derechos de autor.
 «(GPL) Version 2»; etiqueta SPDX en la línea 15; sin cláusula de versión posterior). Es un script
 auxiliar privilegiado independiente que se ejecuta como proceso propio (`tlania-helper prosodygroup`,
 línea 45), no código enlazado con el resto del paquete, que se declara GPL-3.0-or-later. Aquí no se
-decide si esa combinación es compatible: está señalada para revisión legal (tlania-distro,
-`docs/legal/LEGAL-RISKS.md`).
+decide si esa combinación es compatible: está señalada para revisión legal (`tlania-distro/docs/legal/LEGAL-RISKS.md`).
