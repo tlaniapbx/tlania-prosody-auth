@@ -1,7 +1,7 @@
-# packages the tests need
-lua5.4          # tests/mod_auth_tlania_test.lua, luac5.4 in tests/packaging_test.sh
-shellcheck      # tests/packaging_test.sh (maintainer scripts of the .deb)
-php8.4-cli      # tests/prosodygroup_test.php, php -l of the helper
-php8.4-sqlite3  # tests/prosodygroup_test.php (PDO SQLite)
-sqlite3         # tests/deb_lifecycle_test.sh (acl.db fixture)
-lua-unbound     # tests/unbound_offline_test.lua (lunbound.new with the offline setting)
+# paquetes que necesitan las pruebas
+lua5.4          # tests/mod_auth_tlania_test.lua, luac5.4 en tests/packaging_test.sh
+shellcheck      # tests/packaging_test.sh (scripts del mantenedor del .deb)
+php8.4-cli      # tests/prosodygroup_test.php, php -l del ayudante
+php8.4-sqlite3  # tests/prosodygroup_test.php (SQLite mediante PDO)
+sqlite3         # tests/deb_lifecycle_test.sh (archivo de prueba acl.db)
+lua-unbound     # tests/unbound_offline_test.lua (lunbound.new con la opción sin conexión)
