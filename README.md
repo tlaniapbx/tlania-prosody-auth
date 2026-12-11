@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-horizontal-fondo-oscuro-640.png">
+    <img src="docs/images/logo-horizontal-640.png" alt="Logotipo de Tlania PBX: emblema de la T con greca y el nombre TLANIA PBX" width="420">
+  </picture>
 </p>
 
 <h1 align="center">Mensajería de Tlania</h1>
@@ -16,7 +19,7 @@
 > comentarios y reportes de errores son bienvenidos.
 
 <p align="center">
-  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+  <img src="docs/images/greca_escalonada_piramide.png" alt="" width="820">
 </p>
 
 ## ¿Qué es?
@@ -72,6 +75,20 @@ instalador y su manual ([tlania-distro](https://github.com/tlaniapbx/tlania-dist
 
 **Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Sobre este repositorio
+
+Este repositorio contiene el módulo de autenticación de Prosody
+(`setup/usr/share/tlania/prosody/modules/mod_auth_tlania.lua`), la configuración para Prosody (`setup/etc/prosody/conf.d/`),
+la unidad de systemd (`setup/usr/lib/systemd/system/prosody.service.d/`), el ayudante privilegiado de grupos
+(`setup/usr/share/tlania/privileged/prosodygroup`), `debian/` y `tests/`.
+
+Produce un único paquete Debian, `tlania-prosody-auth` (`Architecture: all`).
+
+Las pruebas están en `tests/` (`lua5.4 tests/mod_auth_tlania_test.lua`, `php tests/prosodygroup_test.php` y las `*_test.sh`);
+la integración continua (`.github/ci/deb13.sh`) construye el paquete en Debian 13 y las ejecuta todas.
+
+Si encuentra un problema, repórtelo en los Issues de [github.com/tlaniapbx/tlania-prosody-auth](https://github.com/tlaniapbx/tlania-prosody-auth/issues).
+
 ## Licencia
 
 La licencia de cada archivo es la que indica su propia cabecera; los archivos sin cabecera tienen licencia sin determinar (`LicenseRef-Tlania-Unresolved` en `REUSE.toml`). `setup/usr/share/tlania/privileged/prosodygroup` conserva su cabecera "(GPL) Version 2" (GPL-2.0-only). Aviso de licencia del programa original, conservado tal cual:
@@ -111,8 +128,3 @@ Este repositorio conserva las licencias y los avisos de copyright del software o
 
 Tlania es desarrollada por **Evert Daniel Romero Garrido**
 ([tlaniapbx@gmail.com](mailto:tlaniapbx@gmail.com)).
-
-Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
-**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
-actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
-migración desde Issabel 5 y la documentación.
