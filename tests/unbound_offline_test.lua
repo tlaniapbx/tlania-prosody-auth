@@ -107,8 +107,8 @@ if okreq then
 	for k, v in pairs(lunbound.config) do if conf[k] == nil then conf[k] = v end end
 	local ok, ctx = pcall(lunbound.new, conf);
 	check("lunbound.new({resolvconf = false}) succeeds", ok and ctx ~= nil);
-	ok = pcall(lunbound.new, { resolvconf = "/nonexistent/fx111-resolv.conf" });
-	check("lunbound.new fails on an unreadable resolv.conf (the FX-111 trigger)", not ok);
+	ok = pcall(lunbound.new, { resolvconf = "/nonexistent/missing-resolv.conf" });
+	check("lunbound.new fails on an unreadable resolv.conf (the trigger of the crash)", not ok);
 end
 
 print(("%d passed, %d failed"):format(passed, failed));
